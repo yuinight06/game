@@ -6,15 +6,8 @@ import { showDialog, setHint, updateHud, openMural, setRidingUI, setJuggleUI } f
 const T = map.T;
 const ROAD = new Set(['#', '-', '|', 'b', 'o']);          // moto só anda aqui
 const TILE_KEY = { '#':'asfalto', '-':'asfalto_faixa_h', '|':'asfalto_faixa', c:'calcada', p:'piso_rachado', g:'grama', d:'terra', b:'bueiro', o:'poca', s:'escada' };
-const WALK = 92, RIDE = 215, SKATE = 140, DOG_SPEED = 150, DOG_RETURN = 85;
+const WALK = 92, RIDE = 215, DOG_SPEED = 150, DOG_RETURN = 85;
 const JUG = { PER: 0.7, JANELA: 0.62, LIMITE: 1.12 };   // embaixadinha: tempo de cada toque (s) e janela de acerto
-// ---- MULTIDÃO: mexe aqui pra ajustar ----
-const CROWD_MAX = 600;                                          // máximo de gente
-const CROWD_FRASES = ['UAU!', 'JOGADOR NÚMERO 1!', 'PRÓXIMO NEYMAR!'];
-const CROWD_TONS = [0x050507, 0x15151b, 0x24242c, 0x33333d];    // preto -> cinza escuro (cor chapada)
-// ---- EQUIPE DA TV: mexe aqui pra ajustar ----
-const CAM_FRASE = 'ESSA CENA TEM QUE IR PRA TV!';
-const HELI = { W: 103, H: 86, ALT: 62, VOLTA_RX: 54, VOLTA_RY: 30, ENTRA: 2.2, VOLTA: 2.6, POUSA: 0.9, BOBE: 4.5, SAI: 2.4, PX: 100, PY: -25 };  // ALT = altura da hélice sobre a sombra (px)
 
 // ---- limpa postes: nada colado em ponto de ônibus e luz nunca em cima de fio ----
 (function limpaPostes() {
@@ -61,6 +54,26 @@ const DIA = {
 
 const TOUCH = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
+// ---- FASE 2: posição da placa (em tiles) ----
+const FASE2 = { x: 62, y: 23 };
+
+// ---- DONA MARIA: lugar (no centro da praça) e falas ----
+const DONA_MARIA = { x: 512, y: 524 };   // em PIXELS: centro da roda da praça (pé dela)
+const PRACA = { x: 352, y: 400 };        // canto de cima/esquerda da praça (px). Imagem 320x224 = 10x7 tiles
+const MARIA_FALAS = [
+  'Dona Maria:\nÔ, meu jovem! Então foi você que achou a caixa... Fui eu que deixei ali. Tava esperando alguém aparecer faz tempo.',
+  'Dona Maria:\nOlha esses muros. Já foram os mais coloridos da quebrada. Cada desenho contava quem a gente é, de onde veio e o que não aceita ficar calado.',
+  'Dona Maria:\nAí chegou a New Concrate falando em "modernizar" o bairro. Pra eles, grafite é sujeira. Mandaram passar tinta cinza em tudo, e quando a cor some, a história vai embora junto. Hoje tem moleque aqui que nem sabe quem pintou o quê.',
+  'Dona Maria:\nMas nem tudo se perdeu, não. Três artistas deixaram aqui obras que valem ouro: o osxtres, o Mikael Omik e o Veracidade.',
+  'Dona Maria:\nO Mikael Omik tem o papel de representar a identidade e pertencimento dentro da arte da periferia.',
+  'Dona Maria:\nO osxtres apresentam um rico trabalho de produções ligada à coletividade, às relações humanas e às memórias compartilhadas.',
+  'Dona Maria:\nE o Veracidade batalha pela liberdade de expressão e resistência cultural pelos muros do bairro.',
+  'Dona Maria:\nAntes de taparem tudo, deixei cards sobre cada artista e escondi os três. É a memória desses artistas guardada. Juntos, eles formam uma coisa maior, mas isso eu deixo pra você descobrir.',
+  'Dona Maria:\nSua missão é achar os três murais, conhecer a história de cada artista e mostrar que entendeu o recado deles. Mas fica ligado: Coronel Fachada espalhou os capangas dele pela quebrada, e eles vão tentar te atrapalhar.',
+  'Dona Maria:\nSegue as setas de tinta que eu deixei pelo caminho. Elas levam até o primeiro mural.',
+];
+const MARIA_REPETE = ['Dona Maria:\nSegue as setas de tinta que eu deixei pelo caminho. Elas levam até o primeiro mural.'];
+
 // moto: folha normal 52x48 / folha do grau 62x45 (mesmo centro e mesmo chão)
 const MOTO_W = 52, MOTO_H = 48, GRAU_W = 62, GRAU_H = 45;
 
@@ -71,20 +84,16 @@ export class GameScene extends Phaser.Scene {
   preload() {
     ['asfalto','asfalto_faixa','asfalto_faixa_h','calcada','piso_rachado','grama','terra','bueiro','poca','escada']
       .forEach((n) => this.load.image('t_' + n, `assets/tiles/${n}.png`));
-    ['casa_azul','casa_amarela','casa_rosa','casa_verde','casa_tijolo','muro_verde','muro_rosa','muro_amarelo','quadra','bar_ze','padaria','ponto_aceso','ponto_apagado','varal','fio','caixa_dagua','skate_base','skate_frente','skate_rampa_e','skate_rampa_d','skate_caixote','skate_rampinha','skate_corrimao']
+    ['casa_azul','casa_amarela','casa_rosa','casa_verde','casa_tijolo','muro_verde','muro_rosa','muro_amarelo','quadra','bar_ze','padaria','ponto_aceso','ponto_apagado','varal','fio','caixa_dagua']
       .forEach((n) => this.load.image(n, `assets/props/${n}.png`));
+    this.load.image('praca', 'assets/props/praca.png');
     ['poste_apagado','moto_parada','bola'].forEach((n) => this.load.image(n, `assets/sprites/${n}.png`));
     ['menino','menina'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: 32, frameHeight: 44 }));
     ['menino_moto','menina_moto'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: MOTO_W, frameHeight: MOTO_H }));
     ['menino_grau','menina_grau'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: GRAU_W, frameHeight: GRAU_H }));
-    ['menino_skate','menina_skate'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: 48, frameHeight: 55 }));
-    this.load.image('skate_chao', 'assets/props/skate_chao.png');
-    ['menino','menina'].forEach((sx) => ['ollie','kickflip','handplant'].forEach((t) => this.load.spritesheet(`${sx}_${t}`, `assets/sprites/${sx}_${t}.png`, { frameWidth: 50, frameHeight: 60 })));
     this.load.spritesheet('cachorro', 'assets/sprites/cachorro.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('cachorro_sentado', 'assets/sprites/cachorro_sentado.png', { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet('cameraman', 'assets/sprites/cameraman.png', { frameWidth: 40, frameHeight: 46 });
-    this.load.spritesheet('helicoptero', 'assets/sprites/helicoptero.png', { frameWidth: HELI.W, frameHeight: HELI.H });
-    this.load.image('heli_sombra', 'assets/sprites/helicoptero_sombra.png');
+    this.load.spritesheet('dona_maria', 'assets/sprites/dona_maria.png', { frameWidth: 32, frameHeight: 44 });
   }
 
   // ----------------------------------------------------------------- create
@@ -97,7 +106,7 @@ export class GameScene extends Phaser.Scene {
 
     this.buildGround(W, H);
     this.buildWorld();
-    this.buildSkate();
+    this.buildFase2();
     this.buildNav();
     this.buildAnims();
     this.buildPlayer();
@@ -105,13 +114,11 @@ export class GameScene extends Phaser.Scene {
     this.buildBall();
     this.buildGoals();
     this.buildDog();
-    this.buildCrowd();
-    this.buildHeli();
+    this.buildDonaMaria();
     this.buildBrilho();
     this.buildBusLight();
 
     this.physics.add.collider(this.player, this.solids);
-    if (this.rampSolids) this.physics.add.collider(this.player, this.rampSolids, null, () => !this.skating);
     this.dogs.forEach((d) => this.physics.add.collider(d.sprite, this.solids));
     this.physics.add.overlap(this.player, this.ball, () => this.kick());
 
@@ -147,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     tex.refresh();
     this.add.image(0, 0, 'ground').setOrigin(0).setDepth(-10);
     this.add.image(map.quadra.x * T, map.quadra.y * T, 'quadra').setOrigin(0).setDepth(-9);
+    this.add.image(PRACA.x, PRACA.y, 'praca').setOrigin(0).setDepth(-9);
     this.court = new Phaser.Geom.Rectangle(map.quadra.x * T + 8, map.quadra.y * T + 8, map.quadra.w * T - 16, map.quadra.h * T - 16);
   }
 
@@ -154,13 +162,6 @@ export class GameScene extends Phaser.Scene {
     const z = this.add.zone(x + w / 2, y + h / 2, w, h);
     this.physics.world.enable(z, Phaser.Physics.Arcade.STATIC_BODY);
     this.solids.add(z); return z;
-  }
-  // parede da curva da rampa grande: só quem está de skate atravessa
-  blockRamp(x, y, w, h) {
-    if (!this.rampSolids) this.rampSolids = this.physics.add.staticGroup();
-    const z = this.add.zone(x + w / 2, y + h / 2, w, h);
-    this.physics.world.enable(z, Phaser.Physics.Arcade.STATIC_BODY);
-    this.rampSolids.add(z); return z;
   }
 
   buildWorld() {
@@ -194,64 +195,34 @@ export class GameScene extends Phaser.Scene {
 map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).setDepth(f.y * T + 44));
   }
 
-  // ------------------------------------------------- PISTA DE SKATE (fim da rua)
-  // Peças geradas por tools/build_skatepark.py. Posições: map.skate.layout (relativas ao canto da pista).
-  buildSkate() {
-    const sk = map.skate; if (!sk) return;
-    const L = sk.layout, ox = sk.x * T, oy = sk.y * T, PW = L.PW, PH = L.PH, bh = L.bh, sw = L.sw;
-    this.add.image(ox, oy, 'skate_base').setOrigin(0).setDepth(-9);
-    this.add.image(ox, oy + PH - bh, 'skate_frente').setOrigin(0).setDepth(oy + PH);          // muro da frente cobre quem passa atrás
-    // fração da peça que é "sólida" (a parte de cima fica livre pra passar por trás)
-    const SOL = { rampa_e: 0.35, rampa_d: 0.35, caixote: 0.4, rampinha: 0.35, corrimao: 0.45 };
-    Object.entries(L.pecas).forEach(([k, p]) => {
-      this.add.image(ox + p.x, oy + p.y, 'skate_' + k).setOrigin(0).setDepth(oy + p.y + p.h);
-      if (k === 'rampa_e' || k === 'rampa_d') {
-        // rampa grande: frente e faixa de cima sempre sólidas; a curva só deixa passar quem está de skate
-        this.block(ox + p.x + 2, oy + p.y + 160, p.w - 4, p.h - 160);
-        this.block(ox + p.x + 2, oy + p.y + 55, p.w - 4, 8);
-        this.blockRamp(ox + p.x + 2, oy + p.y + 63, p.w - 4, 97);
-        return;
-      }
-      const top = p.h * SOL[k];
-      this.block(ox + p.x + 2, oy + p.y + top, p.w - 4, p.h - top);
-    });
-    // muros: fundo, laterais e frente (com a entrada aberta no meio)
-    this.block(ox, oy, PW, bh + 4);
-    this.block(ox, oy, sw, PH); this.block(ox + PW - sw, oy, sw, PH);
-    this.block(ox, oy + PH - bh + 6, L.gap[0], bh);
-    this.block(ox + L.gap[1], oy + PH - bh + 6, PW - L.gap[1], bh);
-    this.buildSkateGang(ox, oy);
-    this.skateItem = this.add.image(ox + 320, oy + 350, 'skate_chao').setOrigin(0.5, 1).setDepth(oy + 350);
+  // ------------------------------------------------- FASE 2 (terreno vazio no fim da rua)
+  // Placa 'FASE 2 EM BREVE' desenhada aqui no código (sem imagem). Mexe em FASE2 pra mudar lugar/texto.
+  buildFase2() {
+    const px = FASE2.x * T + T / 2, by = FASE2.y * T + T;         // pé da placa
+    const g = this.add.graphics().setDepth(by);
+    g.fillStyle(0x000000, 0.25).fillEllipse(px, by - 1, 44, 8);   // sombra
+    g.fillStyle(0x4a3322, 1).fillRect(px - 14, by - 20, 4, 20).fillRect(px + 10, by - 20, 4, 20);   // pés de madeira
+    g.fillStyle(0x1a1a22, 1).fillRect(px - 36, by - 58, 72, 40);  // borda
+    g.fillStyle(0xefe6c8, 1).fillRect(px - 34, by - 56, 68, 36);  // tábua
+    g.fillStyle(0xff4fa3, 1).fillRect(px - 34, by - 56, 68, 4);   // faixa de tinta
+    const txt = (y, s, size, cor) => this.add.text(px, by - y, s, { fontFamily: '"Press Start 2P", monospace', fontSize: size, color: cor })
+      .setOrigin(0.5).setResolution(2).setDepth(by + 1);
+    txt(43, 'FASE 2', '8px', '#1a1a22');
+    txt(30, 'EM BREVE', '6px', '#1a1a22');
+    this.block(px - 36, by - 8, 72, 8);                            // ninguém atravessa a placa
   }
-  // rapaziada parada conversando (usa os sprites do Mano/Mina com cores diferentes)
-  buildSkateGang(ox, oy) {
-    const g = [
-      { x: 92,  y: 348, tex: 'menino', fr: 6, flip: false, tint: 0xffe3b8 },
-      { x: 142, y: 344, tex: 'menina', fr: 6, flip: true,  tint: 0xb8c8ff },
-      { x: 118, y: 330, tex: 'menino', fr: 0, flip: false, tint: 0xffb8b8 },
-      { x: 118, y: 368, tex: 'menina', fr: 3, flip: false, tint: 0xb8ffd0 },
-    ];
-    this.gang = g.map((n) => {
-      const x = ox + n.x, y = oy + n.y;
-      const s = this.add.sprite(x, y, n.tex, n.fr).setOrigin(0.5, 1).setDepth(y).setFlipX(n.flip).setTint(n.tint);
-      this.block(x - 6, y - 8, 12, 8);
-      return { s, x, y };
-    });
-    const FALAS = ['mano...', 'viu aquele corte?', 'KKKKK', 'bora andar?', 'ontem eu caí feio', 'quem vai primeiro?', 'sem chance', 'tá pesado hoje'];
-    this.time.addEvent({ delay: 2800, loop: true, callback: () => {
-      const v = this.cameras.main.worldView;
-      const vis = this.gang.filter((n) => Phaser.Geom.Rectangle.Contains(v, n.x, n.y));
-      if (state.started && vis.length) this.gangSay(Phaser.Math.RND.pick(vis), Phaser.Math.RND.pick(FALAS));
-    } });
+
+  // ------------------------------------------------- DONA MARIA (NPC, no centro da praça)
+  buildDonaMaria() {
+    const { x, y } = DONA_MARIA;
+    this.maria = this.add.sprite(x, y, 'dona_maria', 0).setOrigin(0.5, 1).setDepth(y);
+    this.block(x - 7, y - 8, 14, 8);
+    this.mariaConheceu = false;
   }
-  gangSay(n, txt) {
-    const t = this.add.text(0, 0, txt, { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#111111' }).setOrigin(0.5).setResolution(2);
-    const w = t.width + 10, h = t.height + 6;
-    const g = this.add.graphics();
-    g.fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 4).fillTriangle(-3, h / 2 - 1, 3, h / 2 - 1, 0, h / 2 + 4);
-    g.lineStyle(1, 0x000000, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
-    const b = this.add.container(n.x, n.y - 56, [g, t]).setDepth(20000);
-    this.tweens.add({ targets: b, y: b.y - 10, alpha: 0, delay: 1400, duration: 700, onComplete: () => b.destroy() });
+  // E perto dela: primeira vez conta a história toda; depois só repete a dica
+  falarDonaMaria() {
+    showDialog(this.mariaConheceu ? MARIA_REPETE : MARIA_FALAS);
+    this.mariaConheceu = true;
   }
 
   // ------------------------------------------- navegação do cachorro (ruas)
@@ -263,8 +234,8 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
     };
     map.houses.forEach((h) => mark(h.x, h.y, 3, 4));
     map.murais.forEach((m) => mark(m.x, m.y, 2, 2));
-    if (map.skate) mark(map.skate.x, map.skate.y, map.skate.w, map.skate.h);   // pista de skate: ninguém de fora entra
     map.postes.forEach(([x, y]) => mark(x, y, 1, 1));
+    mark(Math.floor(DONA_MARIA.x / T), Math.floor((DONA_MARIA.y - 4) / T), 1, 1);   // Dona Maria: cachorro desvia
     this.buses.forEach((b) => mark(Math.floor(b.px / T) - 1, Math.floor((b.pb - 16) / T), 3, 1));
   }
   // caminho mais barato (rua custa 1, calçada 2, resto 4): o cachorro prefere a rua
@@ -306,10 +277,7 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
     ['menino', 'menina'].forEach((t) => {
       a(`${t}-down`, t, [1, 0, 2, 0], 8); a(`${t}-up`, t, [4, 3, 5, 3], 8); a(`${t}-side`, t, [7, 6, 8, 6], 8);
       a(`${t}_moto-side`, `${t}_moto`, [0, 1, 2, 1], 12); a(`${t}_moto-down`, `${t}_moto`, [3, 4, 5, 4], 12); a(`${t}_moto-up`, `${t}_moto`, [6, 7, 8, 7], 12);
-      a(`${t}_skate-down`, `${t}_skate`, [1, 0, 2, 0], 6); a(`${t}_skate-up`, `${t}_skate`, [4, 3, 5, 3], 6); a(`${t}_skate-side`, `${t}_skate`, [7, 6, 8, 6], 6);
     });
-    a('cameraman-down', 'cameraman', [1, 0, 2, 0], 8); a('cameraman-up', 'cameraman', [4, 3, 5, 3], 8); a('cameraman-side', 'cameraman', [7, 6, 8, 6], 8);
-    this.anims.create({ key: 'heli-voa', frames: [0, 1, 2, 3].map((f) => ({ key: 'helicoptero', frame: f })), frameRate: 16, repeat: -1 });
     a('dog-down', 'cachorro', [0, 1, 2, 1], 11); a('dog-up', 'cachorro', [3, 4, 5, 4], 11); a('dog-side', 'cachorro', [6, 7, 8, 7], 11);
   }
 
@@ -317,73 +285,23 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
   buildPlayer() {
     this.player = this.physics.add.sprite(map.start.x * T + T / 2, map.start.y * T + T - 4, 'menino', 0).setOrigin(0.5, 1);
     this.player.setCollideWorldBounds(true);
-    this.facing = 'down'; this.riding = false; this.skating = false; this.trick = null; this.prevKeys = new Set(); this.lift = 0; this.rampV = 0; this.carryX = 0; this.sideDir = 'right'; this.wheelie = 0;
+    this.facing = 'down'; this.riding = false; this.sideDir = 'right'; this.wheelie = 0;
     this.nameLabel = this.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', color: '#fff', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5, 1).setResolution(2).setDepth(20000);
   }
   // corpo de colisão sempre centrado embaixo do sprite (serve pra qualquer tamanho de frame)
   setPlayerBody(riding) {
-    const b = this.player.body, [bw, bh] = riding === 'skate' ? [14, 8] : riding ? [20, 10] : [12, 8], l = this.lift || 0;
-    b.setSize(bw, bh); b.setOffset((this.player.width - bw) / 2, this.player.height - bh + l);
-    this.player.setOrigin(0.5, 1 + l / this.player.height);   // l = altura na rampa (só visual, o corpo fica no chão)
-  }
-  setLift(l) {
-    l = Math.round(l);
-    if (l !== (this.lift || 0)) { this.lift = l; this.setPlayerBody(this.skating || this.trick ? 'skate' : this.riding); }
+    const b = this.player.body, [bw, bh] = riding ? [20, 10] : [12, 8];
+    b.setSize(bw, bh); b.setOffset((this.player.width - bw) / 2, this.player.height - bh);
   }
   ensureMotoTex() {
     const key = `${state.sex}_moto`;
     if (this.player.texture.key !== key) { this.player.anims.stop(); this.player.setTexture(key, 0); this.setPlayerBody(true); }
   }
-  ensureSkateTex() {
-    const key = `${state.sex}_skate`;
-    if (this.player.texture.key !== key) { this.player.anims.stop(); this.player.setTexture(key, 0); this.setPlayerBody('skate'); }
-  }
-  // faixa da curva/plataforma da rampa grande (m = folga nas laterais, só pra profundidade)
-  rampAt(x, y, m = 0) {
-    const sk = map.skate; if (!sk) return null;
-    const L = sk.layout, ox = sk.x * T, oy = sk.y * T;
-    for (const k of ['rampa_e', 'rampa_d']) {
-      const r = L.pecas[k], e = k === 'rampa_e';
-      const x0 = ox + r.x + 2, x1 = ox + r.x + r.w - 2, y0 = oy + r.y + 63, y1 = oy + r.y + 160;
-      if (x < x0 - m || x > x1 + m || y < y0 || y > y1) continue;
-      const xd = e ? ox + r.x + 55 : ox + r.x + r.w - 55;
-      const u = Phaser.Math.Clamp(e ? (x1 - x) / (x1 - xd) : (x - x0) / (xd - x0), 0, 1);
-      const inside = x >= x0 && x <= x1;
-      return { u, dir: e ? 1 : -1, flip: !e, lift: inside ? 40 * u * u : 0, yMax: oy + r.y + 160 - 56 * u * u, depth: oy + r.y + r.h + 1, deck: inside && u >= 1 };
-    }
-    return null;
-  }
-  // plataforma de cima da rampa grande: { flip, ... } ou null
-  deckAt(x, y) { const r = this.rampAt(x, y); return r && r.deck ? r : null; }
-  startTrick(name, flip) {
-    const DUR = { ollie: 0.55, kickflip: 0.7, handplant: 1.2 };
-    this.trick = { name, t: 0, dur: DUR[name], lock: name === 'handplant', flip: flip === undefined ? this.sideDir === 'left' : flip };
-    this.player.anims.stop(); this.player.setTexture(`${state.sex}_${name}`, 0); this.setPlayerBody('skate');
-    this.player.setFlipX(this.trick.flip);
-  }
-  updateTrick(dt) {
-    const tr = this.trick, p = this.player;
-    tr.t += dt;
-    if (tr.t >= tr.dur) { this.trick = null; this.ensureSkateTex(); this.setIdle(); return; }
-    p.setFlipX(tr.flip); p.setFrame(Math.min(5, Math.floor(tr.t / tr.dur * 6)));
-  }
-  takeOrDropSkate() {
-    if (this.trick || this.rampAt(this.player.x, this.player.y)) return;
-    const p = this.player;
-    if (!this.skating) {
-      this.skating = true; this.skateItem.setVisible(false);
-      this.ensureSkateTex(); this.setIdle();
-    } else {
-      this.skating = false;
-      this.skateItem.setPosition(p.x, p.y).setDepth(p.y).setVisible(true);
-      p.anims.stop(); p.setTexture(state.sex); this.setPlayerBody(false); this.setIdle();
-    }
-  }
   setIdle() {
     const kind = this.facing === 'left' || this.facing === 'right' ? 'side' : this.facing;
     // a folha a pé é (frente, costas, lado); a de moto é (lado, frente, costas)
-    if (this.riding) this.ensureMotoTex(); else if (this.skating) this.ensureSkateTex();
+    if (this.riding) this.ensureMotoTex();
     const row = this.riding ? { side: 0, down: 1, up: 2 }[kind] : { down: 0, up: 1, side: 2 }[kind];
     this.player.anims.stop(); this.player.setFrame(row * 3);
     this.player.setFlipX(this.facing === 'left');
@@ -433,7 +351,6 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
   kick() {
     if (this.time.now - this.lastKick < 120) return;
     this.lastKick = this.time.now;
-    this.crowdCheer();
     const p = this.player, v = Math.hypot(p.body.velocity.x, p.body.velocity.y);
     const ang = Phaser.Math.Angle.Between(p.x, p.y - 4, this.ball.x, this.ball.y);
     const sp = Math.max(150, v * 1.7 + 80);
@@ -494,7 +411,7 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
     const p = this.player, b = this.ball;
     const pedido = state.juggle; state.juggle = false;
     if (!this.juggling) {
-      const perto = !this.riding && !this.skating && !state.paused && Phaser.Math.Distance.Between(p.x, p.y - 6, b.x, b.y) < 44;
+      const perto = !this.riding && !state.paused && Phaser.Math.Distance.Between(p.x, p.y - 6, b.x, b.y) < 44;
       if (perto !== this.nearBall) { this.nearBall = perto; setJuggleUI(perto); }
       if (pedido && perto && !this.goalLock) this.startJuggle();
       return;
@@ -515,7 +432,6 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
   }
   startJuggle() {
     this.juggling = true; this.jugPh = 0; this.jugN = 1;
-    this.crowdCheer();
     this.ball.setVelocity(0, 0); this.ball.body.enable = false;
     this.jugShadow = this.add.ellipse(0, 0, 9, 4, 0x000000, 0.35);
     this.jugText = this.add.text(0, 0, '1', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffd23f', stroke: '#000', strokeThickness: 4 })
@@ -618,263 +534,6 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
     s.setDepth(s.y);
   }
 
-  // ------------------------------------------------------------------ multidão
-  buildCrowd() {
-    const q = map.quadra, qx = q.x * T, qy = q.y * T, qw = q.w * T, qh = q.h * T;
-    // lugares: colados na quadra e nas traves, nunca por cima (corpo inteiro: ~24x44)
-    const cour = new Phaser.Geom.Rectangle(qx - 10, qy - 2, qw + 20, qh + 4);
-    const outer = new Phaser.Geom.Rectangle(cour.x - 90, cour.y - 90, cour.width + 180, cour.height + 180);
-    this.crowdBlock = Uint8Array.from(this.navBlock);                            // casas/postes/pontos + a quadra inteira
-    for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) this.crowdBlock[y * map.W + x] = 1;
-    const bloq = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx < 0 || ty < 0 || tx >= map.W || ty >= map.H || this.crowdBlock[ty * map.W + tx]; };
-    const cel = {};
-    const tomDe = (x, y) => {                                                    // grupos de ~3 pessoas com o mesmo tom
-      const k = `${Math.floor(x / 40)},${Math.floor(y / 26)}`;
-      if (cel[k] === undefined) cel[k] = Phaser.Math.RND.pick([0, 0, 1, 1, 2, 3]);
-      return Phaser.Math.Clamp(cel[k] + Phaser.Math.RND.pick([-1, 0, 0, 0, 0, 0, 0, 1]), 0, 3);
-    };
-    const camX = Math.round(qx + qw / 2), camY = qy + qh + 26;                  // câmera man: embaixo da quadra, no meio
-    const lugares = [];
-    for (let row = 0, fy = outer.y; fy <= outer.bottom + 50; row++, fy += 8) {
-      for (let fx = outer.x + (row % 2 ? 6 : 0); fx <= outer.right; fx += 12) {
-        const x = Math.round(fx + Phaser.Math.Between(-2, 2)), y = Math.round(fy + Phaser.Math.Between(-1, 1));
-        if (x < 14 || x > map.W * T - 14 || y < 46 || y > map.H * T - 2) continue;
-        if (Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(x - 12, y - 44, 24, 44), cour)) continue;   // corpo inteiro fora da quadra
-        if (Math.abs(x - camX) < 34 && y > camY - 8 && y < camY + 56) continue;                                                // ninguém na frente do câmera man
-        if (!Phaser.Geom.Rectangle.Contains(outer, x, y - 16)) continue;
-        const ch = (map.ground[Math.floor((y - 4) / T)] || '')[Math.floor(x / T)];
-        if (!ch || !'cpdgo'.includes(ch) || bloq(x, y - 4) || bloq(x, y - 40)) continue;
-        lugares.push({ x, y, d: Math.hypot(Math.max(qx - x, 0, x - (qx + qw)), Math.max(qy - y, 0, y - (qy + qh))) });
-      }
-    }
-    lugares.sort((a, b) => a.d - b.d);
-    const camMan = {                                                             // câmera man da TV: chega andando, para olhando pra quadra e grava
-      cam: true, sx: camX, sy: camY, x: camX, y: camY, s: null, state: 'gone', route: [], ri: 0, wait: 0, t: 0, speed: 0, jump: 0, vx: 0, vy: 0,
-      tex: 'cameraman', tom: 0, fr: 3, flip: false, sc: 1, jx: 0, jy: 0, ph: 0, bobA: 0, bobF: 5,
-    };
-    this.crowd = {
-      state: 'hidden', lastSay: 0,                                               // hidden -> entering -> watching -> leaving -> hidden
-      members: [camMan, ...lugares.slice(0, CROWD_MAX).map((l) => {
-        // cada um olha pra quadra: de frente (norte), de costas (sul) ou de lado (leste/oeste)
-        const ox = l.x < qx ? qx - l.x : l.x > qx + qw ? l.x - (qx + qw) : 0;
-        const oy = l.y < qy ? qy - l.y : l.y > qy + qh ? l.y - (qy + qh) : 0;
-        let fr = 0, flip = false;
-        if (ox > oy) { fr = 6; flip = l.x > qx + qw; }
-        else fr = l.y < qy ? 0 : 3;
-        return {
-          sx: l.x, sy: l.y, x: l.x, y: l.y, s: null, state: 'gone', route: [], ri: 0, wait: 0, t: 0, speed: 0, jump: 0, vx: 0, vy: 0,
-          tex: Phaser.Math.RND.pick(['menino', 'menina']), tom: tomDe(l.x, l.y), fr, flip, sc: Phaser.Math.FloatBetween(0.95, 1.04),
-          jx: Phaser.Math.Between(-5, 5), jy: Phaser.Math.Between(-2, 2),
-          ph: Math.random() * 6.28, bobA: Phaser.Math.RND.pick([0, 0, 0.8, 1.2]), bobF: Phaser.Math.Between(5, 9),
-        };
-      })],
-    };
-  }
-  crowdView(margem) {
-    const v = this.cameras.main.worldView;
-    return new Phaser.Geom.Rectangle(v.x - margem, v.y - margem, v.width + margem * 2, v.height + margem * 2);
-  }
-  // mapa de distância até a rua mais perto (calcula uma vez só). Quadra, casas e postes são parede.
-  crowdField() {
-    if (this.crowdDist) return this.crowdDist;
-    const { W, H } = map, dist = new Int16Array(W * H).fill(-1), fila = [];
-    for (let i = 0; i < W * H; i++) {
-      if ('#-|'.includes(map.ground[(i / W) | 0][i % W]) && !this.crowdBlock[i]) { dist[i] = 0; fila.push(i); }
-    }
-    for (let h = 0; h < fila.length; h++) {
-      const cur = fila[h], cx = cur % W, cy = (cur / W) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const ni = ny * W + nx;
-        if (dist[ni] < 0 && !this.crowdBlock[ni]) { dist[ni] = dist[cur] + 1; fila.push(ni); }
-      }
-    }
-    return (this.crowdDist = dist);
-  }
-  // rota do lugar até a rua (lista de tiles). Nunca passa pela quadra nem por casa.
-  crowdRoute(tx, ty) {
-    const f = this.crowdField(), { W, H } = map, rota = [];
-    let cur = ty * W + tx;
-    if (f[cur] < 0) return null;
-    while (f[cur] > 0 && rota.length < 200) {
-      const cx = cur % W, cy = (cur / W) | 0;
-      let best = -1, bd = f[cur];
-      for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const ni = ny * W + nx;
-        if (f[ni] >= 0 && f[ni] < bd) { bd = f[ni]; best = ni; }
-      }
-      if (best < 0) break;
-      rota.push(best); cur = best;
-    }
-    return rota;
-  }
-  // tocou na bola
-  crowdCheer() {
-    const st = this.crowd.state;
-    if (st === 'hidden') this.crowdShow();
-    else if (st === 'watching') this.crowdShout(false);
-  }
-  // eles entram pela rua, vindo de fora da tela, e ocupam os lugares
-  crowdShow() {
-    const c = this.crowd, vb = this.crowdView(56);
-    c.state = 'entering'; this.heliStart();
-    c.members.forEach((m) => {
-      const r = this.crowdRoute(Math.floor(m.sx / T), Math.floor((m.sy - 4) / T));
-      m.route = r ? r.reverse() : [];
-      let k = 0;                                                                 // começa no 1º ponto da rota que já está perto da tela
-      while (k < m.route.length) { const w = this.wp(m.route[k]); if (Phaser.Geom.Rectangle.Contains(vb, w.x + m.jx, w.y + m.jy - 22)) break; k++; }
-      if (k >= m.route.length) { m.ri = m.route.length; m.x = m.sx; m.y = m.sy; }
-      else { const w = this.wp(m.route[k]); m.ri = k + 1; m.x = w.x + m.jx; m.y = w.y + m.jy; }
-      m.state = 'wait-in'; m.wait = Phaser.Math.FloatBetween(0, 1.6); m.speed = Phaser.Math.Between(110, 150); m.t = 0; m.jump = 0;
-    });
-  }
-  // E: manda a galera embora. Saem pela rua e somem.
-  crowdLeave() {
-    const c = this.crowd; c.state = 'leaving'; this.heliLeave();
-    c.members.forEach((m) => {
-      if (m.state !== 'stand') return;
-      m.route = this.crowdRoute(Math.floor(m.sx / T), Math.floor((m.sy - 4) / T)) || [];
-      m.ri = 0; m.t = 0; m.state = 'wait-out'; m.wait = Phaser.Math.FloatBetween(0, 1.2); m.speed = Phaser.Math.Between(120, 170);
-    });
-  }
-  // sprite do menino/menina pintado de cor chapada (só a silhueta, com pés)
-  crowdSpawn(m) {
-    m.s = this.add.sprite(m.x, m.y, m.tex, m.fr).setOrigin(0.5, 1).setDepth(m.y).setScale(m.sc).setFlipX(m.flip);
-    if (!m.cam) m.s.setTintFill(CROWD_TONS[m.tom]);                              // a galera é silhueta; o câmera man tem cor
-    m.state = 'enter';
-  }
-  crowdFace(m) { m.s.anims.stop(); m.s.setFrame(m.fr).setFlipX(m.flip); }   // parado: olha pra quadra
-  crowdAnim(m) {                                                              // andando: anima na direção que está indo
-    const k = Math.abs(m.vx) > Math.abs(m.vy) ? 'side' : m.vy > 0 ? 'down' : 'up';
-    m.s.setFlipX(k === 'side' && m.vx < 0);
-    m.s.anims.play(`${m.tex}-${k}`, true);
-  }
-  crowdMove(m, tx, ty, dt) {
-    const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy), passo = m.speed * dt;
-    if (d <= passo) { m.x = tx; m.y = ty; return true; }
-    m.vx = dx / d; m.vy = dy / d;
-    m.x += m.vx * passo; m.y += m.vy * passo; return false;
-  }
-  crowdShout(first) {
-    const c = this.crowd, now = this.time.now;
-    if (!first && now - c.lastSay < 1200) return;
-    c.lastSay = now;
-    const vb = this.crowdView(0);
-    const vis = Phaser.Utils.Array.Shuffle(c.members.filter((m) => !m.cam && m.state === 'stand' && Phaser.Geom.Rectangle.Contains(vb, m.x, m.y)));
-    const frases = Phaser.Utils.Array.Shuffle([...CROWD_FRASES]);
-    vis.slice(0, 4).forEach((m, i) => this.time.delayedCall(i * 160, () => { if (m.s) this.crowdSay(m, frases[i % frases.length]); }));
-  }
-  crowdSay(m, txt, hold = 500) {
-    const t = this.add.text(0, 0, txt, { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#111111' }).setOrigin(0.5).setResolution(2);
-    const w = t.width + 10, h = t.height + 6;
-    const g = this.add.graphics();
-    g.fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 4).fillTriangle(-3, h / 2 - 1, 3, h / 2 - 1, 0, h / 2 + 4);
-    g.lineStyle(1, 0x000000, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
-    const b = this.add.container(m.x, m.y - 56, [g, t]).setDepth(20000);
-    this.tweens.add({ targets: b, y: b.y - 12, alpha: 0, delay: hold, duration: 900, onComplete: () => b.destroy() });
-    m.jump = 0.25;                                                               // pulinho
-  }
-  crowdUpdate(dt) {
-    const c = this.crowd;
-    if (c.state === 'hidden') return;
-    dt = Math.min(dt, 0.05);
-    const p = this.player, q = map.quadra, qx = q.x * T, qy = q.y * T, agora = this.time.now / 1000;
-    // enquanto tiver multidão o jogador fica preso na quadra
-    const px = Phaser.Math.Clamp(p.x, qx - 6, qx + q.w * T + 6), py = Phaser.Math.Clamp(p.y, qy + 12, qy + q.h * T - 2);
-    if (px !== p.x) { p.x = px; p.setVelocityX(0); }
-    if (py !== p.y) { p.y = py; p.setVelocityY(0); }
-    const vb = this.crowdView(56);
-    let vivos = 0, parados = 0;
-    c.members.forEach((m) => {
-      if (m.state === 'gone') return;
-      vivos++;
-      if (m.state === 'wait-in') { m.wait -= dt; if (m.wait > 0) return; this.crowdSpawn(m); }
-      else if (m.state === 'wait-out') { m.wait -= dt; if (m.wait <= 0) m.state = 'leave'; }
-      else if (m.state === 'enter') {
-        const w = m.ri < m.route.length ? this.wp(m.route[m.ri]) : null;
-        if (this.crowdMove(m, w ? w.x + m.jx : m.sx, w ? w.y + m.jy : m.sy, dt)) {
-          if (w) m.ri++; else { m.state = 'stand'; m.s.setDepth(m.sy); this.crowdFace(m); if (m.cam) this.crowdSay(m, CAM_FRASE, 2200); }
-        }
-      } else if (m.state === 'leave') {
-        m.t += dt;
-        const w = m.ri < m.route.length ? this.wp(m.route[m.ri]) : null;
-        if (!w || (m.t > 0.4 && !Phaser.Geom.Rectangle.Contains(vb, m.x, m.y - 22))) {   // chegou na rua ou saiu da tela: some
-          m.s.destroy(); m.s = null; m.state = 'gone'; vivos--; return;
-        }
-        if (this.crowdMove(m, w.x + m.jx, w.y + m.jy, dt)) m.ri++;
-      }
-      if (m.state === 'stand') parados++;
-      if (m.s) {
-        const andando = m.state === 'enter' || m.state === 'leave';
-        if (andando) this.crowdAnim(m);
-        const bob = andando ? 0 : (Math.sin(agora * m.bobF + m.ph) * 0.5 + 0.5) * m.bobA;
-        if (m.jump > 0) m.jump -= dt;
-        const pulo = m.jump > 0 ? Math.sin(Math.PI * (1 - m.jump / 0.25)) * 6 : 0;
-        if (andando) m.s.setDepth(m.y);
-        m.s.setPosition(m.x, m.y - bob - pulo);
-      }
-    });
-    if (c.state === 'entering' && vivos > 0 && parados === vivos) { c.state = 'watching'; this.crowdShout(true); }
-    if (c.state === 'leaving' && vivos === 0) c.state = 'hidden';
-  }
-  // ------------------------------------------------------- helicóptero da TV
-  // entra voando, dá uma voltinha sobre a quadra, paira subindo/descendo devagar e para. Quando a galera sai, ele vai embora.
-  buildHeli() { this.heli = { st: 'off', t: 0, gx: 0, gy: 0, fx: 0, fy: 0, spr: null, sh: null }; }
-  heliStart() {
-    const h = this.heli, q = map.quadra;
-    if (h.st !== 'off' && h.st !== 'sai') return;
-    if (h.st === 'off') {
-      const v = this.cameras.main.worldView;
-      h.gx = v.right + 100; h.gy = (q.y + q.h / 2) * T - 120;
-      h.spr = this.add.sprite(h.gx, h.gy - HELI.ALT, 'helicoptero', 0).setOrigin(0.5, 0.75).setDepth(19000);
-      h.sh = this.add.image(h.gx, h.gy, 'heli_sombra').setAlpha(0.4).setDepth(-7);
-      h.spr.anims.play('heli-voa');
-    }
-    h.fx = h.gx; h.fy = h.gy; h.t = 0; h.st = 'entra';
-  }
-  heliLeave() {
-    const h = this.heli;
-    if (h.st === 'off' || h.st === 'sai') return;
-    h.fx = h.gx; h.fy = h.gy; h.t = 0; h.st = 'sai';
-  }
-  heliUpdate(dt) {
-    const h = this.heli;
-    if (h.st === 'off') return;
-    dt = Math.min(dt, 0.05); h.t += dt;
-    const q = map.quadra, cx = (q.x + q.w / 2) * T, cy = (q.y + q.h / 2) * T;
-    const sm = (u) => u * u * (3 - 2 * u), lerp = (a, b, u) => a + (b - a) * u;
-    const P0 = { x: cx + HELI.VOLTA_RX, y: cy }, R = { x: cx + HELI.PX, y: cy + HELI.PY };   // R = onde ele para (canto superior direito)
-    let alt = HELI.ALT;
-    if (h.st === 'entra') {
-      const u = Math.min(h.t / HELI.ENTRA, 1), e = 1 - (1 - u) * (1 - u);
-      h.gx = lerp(h.fx, P0.x, e); h.gy = lerp(h.fy, P0.y, e);
-      if (u >= 1) { h.st = 'volta'; h.t = 0; }
-    } else if (h.st === 'volta') {
-      const u = Math.min(h.t / HELI.VOLTA, 1), th = Math.PI * 2 * sm(u);
-      h.gx = cx + HELI.VOLTA_RX * Math.cos(th); h.gy = cy + HELI.VOLTA_RY * Math.sin(th);
-      if (u >= 1) { h.st = 'pousa'; h.t = 0; }
-    } else if (h.st === 'pousa') {
-      const u = sm(Math.min(h.t / HELI.POUSA, 1));
-      h.gx = lerp(P0.x, R.x, u); h.gy = lerp(P0.y, R.y, u);
-      if (u >= 1) { h.st = 'bobe'; h.t = 0; }
-    } else if (h.st === 'bobe') {
-      const u = Math.min(h.t / HELI.BOBE, 1);
-      alt += 7 * (1 - u) * Math.sin(h.t * 3.4);                                  // sobe e desce cada vez menos
-      h.gx = R.x; h.gy = R.y;
-      if (u >= 1) h.st = 'para';
-    } else if (h.st === 'para') { h.gx = R.x; h.gy = R.y; }
-    else if (h.st === 'sai') {
-      const u = Math.min(h.t / HELI.SAI, 1), e = u * u, v = this.cameras.main.worldView;
-      h.gx = lerp(h.fx, v.x - 140, e); h.gy = lerp(h.fy, h.fy - 70, e);
-      if (u >= 1) { h.spr.destroy(); h.sh.destroy(); h.spr = h.sh = null; h.st = 'off'; return; }
-    }
-    h.spr.setPosition(Math.round(h.gx), Math.round(h.gy - alt));
-    h.sh.setPosition(Math.round(h.gx), Math.round(h.gy)).setScale(1 - (alt - HELI.ALT) * 0.01);
-  }
-
   buildBrilho() {
     const gt = this.textures.createCanvas('brilho', 64, 64), gc = gt.getContext();
     const g2 = gc.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -905,8 +564,8 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
   // ------------------------------------------------------------------ update
   update(_, delta) {
     const dt = delta / 1000, p = this.player, mv = getMove();
-    if (this.juggling && (this.riding || this.skating || state.paused)) this.stopJuggle(false);
-    const speed = this.riding ? RIDE : this.skating ? SKATE : WALK;
+    if (this.juggling && (this.riding || state.paused)) this.stopJuggle(false);
+    const speed = this.riding ? RIDE : WALK;
     let vx = mv.x * speed, vy = mv.y * speed;
 
     // GRAU: segura ESPAÇO (ou botão A no celular) de moto
@@ -919,22 +578,6 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
       if (vx && !okMove(p.x + vx * dt, p.y)) vx = 0;
       if (vy && !okMove(p.x, p.y + vy * dt)) vy = 0;
     }
-    // RAMPA GRANDE: sobe devagar, solta e desce sozinho (acelerando), sai com embalo
-    const ri = this.skating && !this.trick ? this.rampAt(p.x, p.y) : null;
-    if (ri) {
-      if (p.y > ri.yMax) p.y = ri.yMax;       // a curva afunila: não deixa descer pra dentro da frente
-      if (mv.x !== 0 && Math.sign(mv.x) === -ri.dir) { this.rampV = 0; vx = -ri.dir * SKATE * (1 - 0.65 * ri.u); }   // empurrando pro topo
-      else {
-        if (ri.deck && mv.x === ri.dir) this.rampV = Math.max(this.rampV, 60);                                          // drop-in
-        const g = ri.deck ? (mv.x === ri.dir ? 0.4 : 0) : ri.u + 0.1;
-        this.rampV = g > 0 ? Math.min(this.rampV + 380 * g * dt, 260) : 0;
-        vx = ri.dir * this.rampV; this.rampDir = ri.dir;
-      }
-    } else {
-      if (this.rampV > 0) { this.carryX = this.rampDir * this.rampV; this.rampV = 0; }
-      if (this.carryX) { vx += this.carryX; this.carryX *= Math.max(0, 1 - 2.2 * dt); if (Math.abs(this.carryX) < 8) this.carryX = 0; }
-    }
-    if (this.trick && this.trick.lock) { vx = 0; vy = 0; }
     p.setVelocity(vx, vy);
 
     if (mv.x || mv.y) this.facing = mv.x ? (mv.x > 0 ? 'right' : 'left') : (mv.y > 0 ? 'down' : 'up');
@@ -942,9 +585,7 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
 
     const vertical = this.facing === 'up' || this.facing === 'down';
 
-    if (this.trick) {
-      // manobra: o frame é desenhado em updateTrick
-    } else if (this.riding && this.wheelie > 0.02) {
+    if (this.riding && this.wheelie > 0.02) {
       if (vertical) {
         // grau pra cima/baixo: usa a moto de costas/frente e estica (fake de top-down)
         this.ensureMotoTex();
@@ -962,45 +603,31 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
       }
     } else {
       p.setScale(1);
-      if (this.riding) this.ensureMotoTex(); else if (this.skating) this.ensureSkateTex();
+      if (this.riding) this.ensureMotoTex();
       if (mv.x || mv.y) {
         const kind = mv.x ? 'side' : this.facing;
         p.setFlipX(this.facing === 'left');
-        if (vx || vy) p.anims.play(`${this.riding ? state.sex + '_moto' : this.skating ? state.sex + '_skate' : state.sex}-${kind}`, true); else this.setIdle();
+        if (vx || vy) p.anims.play(`${this.riding ? state.sex + '_moto' : state.sex}-${kind}`, true); else this.setIdle();
       } else this.setIdle();
     }
-
-    // manobras de skate: B ollie · N kickflip · M handplant (só em cima da rampa grande)
-    const tap = (k) => state.keys.has(k) && !this.prevKeys.has(k);
-    if (this.skating && !this.trick && !state.paused) {
-      const deck = this.deckAt(p.x, p.y);
-      if (tap('b')) this.startTrick('ollie');
-      else if (tap('n')) this.startTrick('kickflip');
-      else if (tap('m') && deck) this.startTrick('handplant', deck.flip);
-    }
-    this.prevKeys = new Set(state.keys);
-    if (this.trick) this.updateTrick(dt);
 
     // dica de interação + ação (E / A / B)
     let hint = null, target = null;
     if (this.riding) hint = 'E: descer • ESPAÇO: grau';
     else {
-      if (this.skating) { hint = TOUCH ? 'E: largar o skate' : this.deckAt(p.x, p.y) ? 'M: handplant • B: ollie • N: kickflip • E: largar' : 'B: ollie • N: kickflip • E: largar'; target = 'skate'; }
-      else if (this.skateItem && Phaser.Math.Distance.Between(p.x, p.y, this.skateItem.x, this.skateItem.y - 4) < 34) { hint = 'E: pegar o skate'; target = 'skate'; }
-      else if (Phaser.Math.Distance.Between(p.x, p.y, this.moto.x, this.moto.y) < 38) { hint = 'E: montar na moto'; target = 'moto'; }
+      if (Phaser.Math.Distance.Between(p.x, p.y, this.moto.x, this.moto.y) < 38) { hint = 'E: montar na moto'; target = 'moto'; }
+      if (Phaser.Math.Distance.Between(p.x, p.y, this.maria.x, this.maria.y - 4) < 44) { hint = 'E: falar com a Dona Maria'; target = 'maria'; }
       const m = this.murais.find((m) => Phaser.Geom.Rectangle.Contains(m.rect, p.x, p.y - 4));
       if (m) { hint = 'E: ver o mural'; target = m; }
     }
     if (this.juggling) hint = 'ESPAÇO: toca quando a sombra brilhar';
     else if (!hint && !this.riding && this.nearBall) hint = 'ESPAÇO: embaixadinha';
-    else if (!hint && !this.riding && this.crowd.state === 'watching') hint = 'E: mandar a galera embora';
     setHint(state.paused ? null : hint);
     if (consumeAction() && !state.paused && !this.juggling) {
       if (this.riding) this.mountOrDismount();
-      else if (target === 'skate') this.takeOrDropSkate();
       else if (target === 'moto') this.mountOrDismount();
+      else if (target === 'maria') this.falarDonaMaria();
       else if (target) this.openMural(target);
-      else if (this.crowd.state === 'watching' && state.actionSrc === 'e') this.crowdLeave();
     }
 
     // bola: para quando fica bem lenta
@@ -1010,11 +637,7 @@ map.fios.forEach((f) => this.add.image(f.x * T, f.y * T, 'fio').setOrigin(0).set
     this.updateJuggle(dt);
 
     this.dogs.forEach((d) => this.updateDog(d, dt));
-    this.crowdUpdate(dt);
-    this.heliUpdate(dt);
-    const rp = this.skating || this.trick ? this.rampAt(p.x, p.y, 24) : null;
-    this.setLift(this.skating && rp ? rp.lift : 0);
-    p.setDepth(rp ? rp.depth : p.y); this.nameLabel.setPosition(p.x, p.y - (this.lift || 0) - (this.riding ? 50 + 12 * this.wheelie : this.skating ? 54 : 46)).setVisible(true);
+    p.setDepth(p.y); this.nameLabel.setPosition(p.x, p.y - (this.riding ? 50 + 12 * this.wheelie : 46)).setVisible(true);
     this.moto.setDepth(this.moto.y);
   }
 

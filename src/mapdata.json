@@ -15,24 +15,24 @@
   "ppppppppppdddddppppppppppppppppppcpcccppccgcppppppppppppppppppppppppppppppgpppppppp",
   "pppppppppdddddddppgggppppgggppppoppppgppdddddppppcccccccccccccccccccccccccccccccppp",
   "ppppppppppddddpdppggpppppggpppppppppggppdddddpppgc#############################cppp",
-  "ppppppppppggcccpccccggppppgpppppppppggppddppppppgc####-#-#-#b#-#-#-#o#-#-#-####cppp",
-  "ppppppppppggccccccccggppppgpppppppppggppddpppppppc#############################cppp",
-  "ppppppgggpgcpcddddccccpppppppppppppppgpboppppppppc#|#ccccccccccccccccccccccc#|#cppp",
-  "ppppppppggccccddddccccppppppppppppppppsspppppddddc###ccccccccccccccccccccccc###cppp",
-  "ppppppppppccccddddccccpppppppppppppppopppdddddddpc#|#ccccccccccccccccccccccc#|#cppp",
-  "ppppppppppcpccddddccccppppppppppppppppppppppppdppc###ccccccccccccccccccccccc###cppp",
-  "dpppppppppggccccpcccggpppppppppppppppppbppppppdppc#b#ccccccccccccccccccccccc#|#cppp",
-  "dpppppppppggccccccccggpppppppppppppppppppppppppdpc###ccccccccccccccccccccccc###cppp",
-  "pppppdpppppdddppppppppppppppppppppppppppppppppdddc#|#ccccccccccccccccccccccc#b#cppp",
-  "pppppgpppppgdgpppppppccccpccccccccppccppcpcdccodpc###ccccccccccccccccccccccc###cppp",
-  "oppppdggpppppppppppppc#b##o###o#############o######|#ccccccccccccccccccccccc#|#cppp",
-  "pppppgggpppppppppppppp##-#-#-b-#-#-#-#-#-#-#-#-#-####ccccccccccccccccccccccc###cppp",
-  "pppppgggpppppppppppppc#|############o##b#b#########|#ccccccccccccccccccccccc#|#cppp",
-  "pppgggggppppppoppgpppc###cccpcpccpcccppcccpccdcccccccccccccccccccccccccccccc###cppp",
-  "pppggppppppppggppggggg#o#cpppppppppppppppppccccccccccccccccccccccccccccccccc#|#cppp",
-  "ppppopppgpppgggppggggg###coppppppppppppppppccccccccccccccccccccccccccccccccc#o#cppp",
-  "ppppppppgpppgggppggggg#b#cpppppppppppppppppccccccccccccccccccccccccccccccccc#|#cppp",
-  "ppppppppppppppgssgggggo##cpppppppppppppppppccccccccccccccccccccccccccccccccc###cppp",
+  "ppppppppppppppppppppppppppgpppppppppggppddppppppgc####-#-#-#b#-#-#-#o#-#-#-####cppp",
+  "ppppppppppppppppppppppppppgpppppppppggppddpppppppc#############################cppp",
+  "ppppppgggppppppppppppppppppppppppppppgpboppppppppc#|#ccccccccccccccccccccccc#|#cppp",
+  "ppppppppggppppppppppppppppppppppppppppsspppppddddc###ccccccccccccccccccccccc###cppp",
+  "pppppppppppppppppppppppppppppppppppppopppdddddddpc#|#ccccccccccccccccccccccc#|#cppp",
+  "ppppppppppppppppppppppppppppppppppppppppppppppdppc###pppppppppdpppppgpgpdccc###cppp",
+  "dppppppppppppppppppppppppppppppppppppppbppppppdppc#b#ppppppppdpppdppppppdccc#|#cppp",
+  "dppppppppppppppppppppppppppppppppppppppppppppppdpc###dpppgdpppdpppppdppdpccc###cppp",
+  "pppppdpppppdddppppppppppppppppppppppppppppppppdddc#|#pddppppppdppgppppdppccc#b#cppp",
+  "pppppgpppppgdgpppppppccccpccccccccppccppcpcdccodpc###pgpppppppppppdpddpppccc###cppp",
+  "oppppdggpppppppppppppc#b##o###o#############o######|#dgpppppdppppdddppppdccc#|#cppp",
+  "pppppgggpppppppppppppp##-#-#-b-#-#-#-#-#-#-#-#-#-####dppppdppdpppppdppdppccc###cppp",
+  "pppppgggpppppppppppppc#|############o##b#b#########|#pppddppdpgpppppppppdccc#|#cppp",
+  "pppgggggppppppoppgpppc###cccpcpccpcccppcccpccdcccccccgpppppdpppppppppddppccc###cppp",
+  "pppggppppppppggppggggg#o#cpppppppppppppppppccccccccccdpgpdppgppppppdpppppccc#|#cppp",
+  "ppppopppgpppgggppggggg###coppppppppppppppppccccccccccpdppdppppppdggdpppppccc#o#cppp",
+  "ppppppppgpppgggppggggg#b#cpppppppppppppppppccccccccccpgpppgppppgpgddppppdccc#|#cppp",
+  "ppppppppppppppgssgggggo##cpppppppppppppppppccccccccccppppppdpdppdppgpdpggccc###cppp",
   "ccccdccccccccccppccccp#|#cppdccdcccccccccccpcccdcccccccccccccccccccccccccccc#|#cccc",
   "##############o###########################b##b#################################cccc",
   "-#-#-b-#-#-#-#-#-#-#-#####-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#b#-#-####cccc",
@@ -40,11 +40,31 @@
   "gggggggggggggcccccccccccccggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
   "gggggggggggggoppppdddddpppggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
  ],
-"houses": [
-  {"k": "padaria", "x": 12, "y": 26, "tank": false},
-  {"k": "casa_azul", "x": 44, "y": 26, "tank": false},
-  {"k": "casa_amarela", "x": 47, "y": 26, "tank": false},
-  {"k": "casa_rosa", "x": 51, "y": 26, "tank": false},
+ "houses": [
+  {
+   "k": "padaria",
+   "x": 12,
+   "y": 26,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 44,
+   "y": 26,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 47,
+   "y": 26,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 51,
+   "y": 26,
+   "tank": false
+  },
   {
    "k": "casa_amarela",
    "x": 0,
@@ -616,53 +636,5 @@
    "y": 20.6
   }
  ],
- "bueiro_nota": "",
- "skate": {
-  "x": 55,
-  "y": 17,
-  "w": 20,
-  "h": 13,
-  "layout": {
-   "PW": 640,
-   "PH": 416,
-   "bh": 25,
-   "sw": 14,
-   "gap": [
-    272,
-    368
-   ],
-   "pecas": {
-    "rampa_e": {
-     "x": 14,
-     "y": 62,
-     "w": 130,
-     "h": 168
-    },
-    "rampa_d": {
-     "x": 494,
-     "y": 62,
-     "w": 132,
-     "h": 168
-    },
-    "caixote": {
-     "x": 250,
-     "y": 53,
-     "w": 93,
-     "h": 33
-    },
-    "rampinha": {
-     "x": 410,
-     "y": 63,
-     "w": 57,
-     "h": 34
-    },
-    "corrimao": {
-     "x": 398,
-     "y": 312,
-     "w": 139,
-     "h": 27
-    }
-   }
-  }
- }
+ "bueiro_nota": ""
 }
