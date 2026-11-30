@@ -10,6 +10,8 @@ export const state = {
   action: false,          // botão de interação (E / A) pressionado neste frame
   found: new Set(),
   totalMurais: 3,
+  bombas: 0,              // bombas de tinta (ganha 8 ao abrir a caixa)
+  bomba: false,           // ENTER pressionado neste frame (jogar bomba)
 };
 export function getMove() {
   if (state.paused) return { x: 0, y: 0 };
