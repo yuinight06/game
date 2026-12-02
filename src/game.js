@@ -107,6 +107,7 @@ export class GameScene extends Phaser.Scene {
     ['caixa','seta_cima','seta_baixo','seta_esq','seta_dir','bomba']
       .forEach((n) => this.load.image(n, `assets/props/${n}.png`));
     this.load.image('muro_cinza', 'assets/props/muro_cinza.png');
+    this.load.image('qg_cinza', 'assets/props/qg_cinza.png');
     ['mesa','banco','mangueira','poste','pneu','lixeira']
       .forEach((n) => this.load.image('praca_' + n, `assets/props/praca_${n}.png`));
     this.load.spritesheet('bau', 'assets/sprites/bau_sheet.png', { frameWidth: 50, frameHeight: 50 });
@@ -268,57 +269,19 @@ export class GameScene extends Phaser.Scene {
     this.bau2Block = this.block(bx - 10, by - 8, 20, 8);
   }
 
-  // ------------------------------------------------- FASE 3: prédio antigo da New Concrete (em cima da quadra)
-  // Desenhado no código (sem imagem). Porta no meio, embaixo: E pra entrar e enfrentar o Coronel.
+  // ------------------------------------------------- FASE 3: QG da New Concrete (imagem qg_cinza.png, em cima da quadra)
   buildPredio() {
-    const X = 35 * T, W = 7 * T, H = 3 * T, cx = X + W / 2;        // 224x96, centrado em cima da quadra
-    const g = this.add.graphics().setDepth(H);
-    const R = (x, y, w, h, c) => g.fillStyle(c, 1).fillRect(X + x, y, w, h);
-    const ESCURO = 0x1b1230, CONC = 0x8d90a7, CONC2 = 0x7c7893, VIGA = 0x6b6785, CLARO = 0x9a9db2;
+    const QG_ESCALA = 0.5;                                          // 1 = tamanho original (203x192). Mexe aqui pra aumentar/diminuir
+    const cx = 38.5 * T, base = 3 * T;                              // centrado em cima da quadra, pé do prédio colado no topo dela
+    const w = 203 * QG_ESCALA, h = 192 * QG_ESCALA;
+    this.add.image(cx, base, 'qg_cinza').setOrigin(0.5, 1).setScale(QG_ESCALA).setDepth(base);
+    this.block(cx - w / 2, base - h, w, h);                         // ninguém atravessa o prédio
 
-    R(0, 0, W, H, ESCURO);                                          // contorno
-    R(2, 2, W - 4, H - 2, CONC);                                    // parede de concreto
-    for (let y = 8, r = 0; y < H - 2; y += 6, r++) {                // tijolos
-      R(2, y, W - 4, 1, CONC2);
-      for (let x = 2 + (r % 2) * 8; x < W - 2; x += 16) R(x, y, 1, Math.min(5, H - 2 - y), CONC2);
-    }
-    R(0, 0, W, 8, 0x4a4560); R(0, 0, W, 2, 0x6d6f88);               // topo
-    for (let x = 8; x < W - 8; x += 11) R(x, 8, 2, 6 + ((x * 7) % 14), CLARO);   // tinta cinza escorrendo
-    R(2, 30, W - 4, 3, VIGA); R(2, 54, W - 4, 3, VIGA);             // vigas dos andares
-
-    // janelas: 0 = escura/quebrada, 1 = luz acesa, 2 = tapada com tábua
-    const jan = (x, y, tipo) => {
-      R(x - 1, y - 1, 22, 16, ESCURO);
-      R(x, y, 20, 14, tipo === 2 ? CONC2 : 0x241a45);
-      if (tipo === 0) R(x + 2, y + 2, 3, 1, 0x5a5578);
-      if (tipo === 1) { R(x + 2, y + 2, 16, 10, 0xffd23f); R(x + 9, y + 2, 2, 10, ESCURO); }
-      if (tipo === 2) { R(x, y + 4, 20, 2, 0x4a4560); R(x, y + 9, 20, 2, 0x4a4560); }
-    };
-    const xs = [22, 62, 102, 142, 182];
-    [0, 2, null, 0, 1].forEach((t, i) => { if (t !== null) jan(xs[i], 11, t); });   // andar de cima (o "!" fica no meio)
-    [2, 0, 1, 2, 0].forEach((t, i) => jan(xs[i], 36, t));                          // andar do meio
-    [20, 48, 160, 184].forEach((x, i) => jan(x, 64, [0, 2, 2, 0][i]));             // térreo, dos lados da porta
-
-    // placa e porta
-    R(72, 58, 80, 13, ESCURO); R(74, 60, 76, 9, 0x4a4560);
-    this.add.text(cx, 64.5, 'NEW CONCRETE', { fontFamily: '"Press Start 2P", monospace', fontSize: '6px', color: '#9a9db2' })
-      .setOrigin(0.5).setResolution(2).setDepth(H + 1);
-    R(98, 70, 28, 26, ESCURO); R(100, 72, 24, 24, 0x0d0818); R(104, 76, 16, 20, 0x241a45);
-    R(94, 94, 36, 2, VIGA);
-
-    // grafite colorido aparecendo nas pontas (a cor ainda não foi toda apagada)
-    [[4, 12, 0xff4fa3], [6, 36, 0x3de0c8], [4, 62, 0xffd23f], [210, 16, 0x3db8e0], [208, 40, 0xff8a3d], [210, 66, 0xff4fa3]].forEach(([x, y, c]) => {
-      R(x - 1, y, 12, 10, ESCURO); R(x, y + 1, 10, 8, c); R(x + 1, y + 2, 4, 1, 0xffffff);
-    });
-    R(0, H - 2, W, 2, ESCURO);
-
-    this.block(X, 0, W, H);                                         // ninguém atravessa o prédio
-
-    // "!" em cima da porta e área de interação (entra na lista dos murais, então o resto do fluxo já funciona)
-    const mark = this.add.text(cx, 24, '!', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffd23f', stroke: '#000', strokeThickness: 4 })
+    // "!" em cima do portão e área de interação (entra na lista dos murais, então o resto do fluxo já funciona)
+    const mark = this.add.text(cx, base - h * 0.45, '!', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffd23f', stroke: '#000', strokeThickness: 4 })
       .setOrigin(0.5, 1).setResolution(2).setDepth(20000);
     this.tweens.add({ targets: mark, y: mark.y - 6, yoyo: true, repeat: -1, duration: 500 });
-    this.murais.push({ id: 'mural-3', mark, rect: new Phaser.Geom.Rectangle(cx - 40, H - 10, 80, 60) });
+    this.murais.push({ id: 'mural-3', mark, rect: new Phaser.Geom.Rectangle(cx - 40, base - 10, 80, 60) });
   }
 
   // ------------------------------------------------- FASE 2: decoração da praça (favela raiz)
