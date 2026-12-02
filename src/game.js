@@ -621,6 +621,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.riding) {
       this.riding = true; this.moto.setVisible(false);
       this.player.setPosition(this.moto.x, this.moto.y);
+      this.motoUltimo = this.roadScore(this.moto.x, this.moto.y) === 4 ? { x: this.moto.x, y: this.moto.y } : null;
       this.player.setTexture(`${state.sex}_moto`); this.setPlayerBody(true); this.setIdle();
     } else {
       this.riding = false;
@@ -1064,11 +1065,14 @@ export class GameScene extends Phaser.Scene {
     const heldGrau = this.riding && !state.paused && (state.keys.has(' ') || state.btnA);
     this.wheelie = Phaser.Math.Clamp(this.wheelie + (heldGrau ? 4 : -5) * dt, 0, 1);
 
-    if (this.riding) {                                    // moto só na rua (mas deixa sair se estiver travada na beira)
-      const here = this.roadScore(p.x, p.y);
-      const okMove = (nx, ny) => { const s = this.roadScore(nx, ny); return s === 4 || (here < 4 && s >= here); };
-      if (vx && !okMove(p.x + vx * dt, p.y)) vx = 0;
-      if (vy && !okMove(p.x, p.y + vy * dt)) vy = 0;
+    if (this.riding) {                                    // moto só na rua, no mapa todo
+      let here = this.roadScore(p.x, p.y);
+      if (here === 4) this.motoUltimo = { x: p.x, y: p.y };   // último ponto 100% na rua
+      else if (this.motoUltimo) { p.body.reset(this.motoUltimo.x, this.motoUltimo.y); here = 4; }   // escapou (empurrão/passo grande): volta pra rua
+      const olha = (v) => Math.sign(v) * Math.max(Math.abs(v * dt), 6);   // olha pelo menos 6px à frente
+      const okMove = (nx, ny, lado) => { const s = this.roadScore(nx, ny); return s === 4 || (here < 4 && (s > here || (lado && s === here))); };
+      if (vx && !okMove(p.x + olha(vx), p.y, true)) vx = 0;
+      if (vy && !okMove(p.x, p.y + olha(vy), false)) vy = 0;
     }
     p.setVelocity(vx, vy);
 
