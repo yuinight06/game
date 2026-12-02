@@ -16,7 +16,7 @@ const BHW = 34, BHH = 46;                 // "caixa" do Coronel que a bomba acer
 
 const VIL = { fw: 59, fh: 56 };           // folha do vilão: 3 colunas x 5 linhas (linha 0 = de frente, linha 4 = levou bomba)
 const TINTAS = ['#ff4fa3', '#ffd23f', '#3db8e0', '#3de0c8', '#ff8a3d'];
-const TOUCH = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const TOUCH = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- tamanho da arena: PC / celular deitado = larga, celular em pé = alta ----------

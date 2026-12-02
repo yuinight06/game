@@ -135,8 +135,7 @@ async function geraCartaz() {
 
 async function mostraCartaz(root, onFim) {
   root.innerHTML = '<h2>MONTANDO O CARTAZ...</h2>';
-  const cv = await geraCartaz();
-  const url = cv.toDataURL('image/png');
+  const url = 'assets/cards/cartaz_final.jpg';
   root.style.touchAction = 'auto';
   root.innerHTML = `<h2>O CARTAZ SE REVELOU!</h2>
     <img class="fx-cartaz" alt="Cartaz Entre Muros" src="${url}">
@@ -144,12 +143,9 @@ async function mostraCartaz(root, onFim) {
     <div class="fx-frase">"${FRASE}"</div>
     <div class="fx-bts"><button class="fx-bt fx-baixar">BAIXAR CARTAZ (GRÁTIS, PRA IMPRIMIR)</button><button class="fx-bt fx-seguir">CONTINUAR</button></div>`;
   root.querySelector('.fx-baixar').addEventListener('click', () => {
-    cv.toBlob((blob) => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'cartaz-entre-muros.png';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }, 'image/png');
+    const a = document.createElement('a');
+    a.href = url; a.download = 'cartaz-entre-muros.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
   });
   root.querySelector('.fx-seguir').addEventListener('click', () => {
     root.remove(); state.paused = false;

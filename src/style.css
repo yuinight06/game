@@ -88,3 +88,5 @@ h1 { margin:0 0 clamp(4px,1dvh,8px); font-size:clamp(16px,min(5vw,5.2dvh),38px);
 #btnB:active { transform:scale(.93); }
 #btnJ { position:absolute; right:40px; bottom:calc(134px + env(safe-area-inset-bottom)); width:58px; height:58px; border-radius:50%; font-family:inherit; font-size:8px; color:#0d0818; background:var(--yellow); border:4px solid #000; pointer-events:auto; touch-action:none; }
 #btnJ:active { transform:scale(.93); }
+#btnBomba { position:absolute; right:126px; bottom:calc(46px + env(safe-area-inset-bottom)); width:62px; height:62px; border-radius:50%; font-family:inherit; font-size:8px; color:#0d0818; background:#ff8a3d; border:4px solid #000; pointer-events:auto; touch-action:none; }
+#btnBomba:active { transform:scale(.93); }

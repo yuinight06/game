@@ -3,11 +3,12 @@ import { loadCard } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 // celular de verdade: dedo é o ponteiro principal e não tem mouse/hover (notebook com tela touch NÃO conta)
-const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const isTouch = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // ---------- teclado ----------
 const norm = (k) => (k.length === 1 ? k.toLowerCase() : k);
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('dialog').classList.contains('hidden')) { $('dialog').classList.add('hidden'); state.paused = false; }
   if (e.key === 'Escape' && closeupEl) closeCloseup();
   if (document.activeElement === $('name')) { if (e.key === 'Enter') $('start').click(); return; }
   const k = norm(e.key);
@@ -59,6 +60,7 @@ export function pressBomba() {
 export function setRidingUI(riding) {
   state.riding = riding;
   const b = $('btnB'); if (b) b.classList.toggle('hidden', !(isTouch && riding));
+  const bb = $('btnBomba'); if (bb) bb.classList.toggle('hidden', riding);
 }
 
 // ---------- close-up da caixa (zoom): fotos, bombas e bilhete ----------
@@ -136,7 +138,10 @@ export function closeCloseup() {
 
 // ---------- diálogo estilo GBA ----------
 export function showDialog(lines, done) {
-  dialogLines = lines; dialogIdx = 0; dialogDone = done || null;
+  console.log('SHOWDIALOG', JSON.stringify(lines)); console.trace();
+  dialogLines = (lines || []).filter((l) => typeof l === 'string' && l.trim());
+  dialogIdx = 0; dialogDone = done || null;
+  if (!dialogLines.length) { $('dialog').classList.add('hidden'); dialogDone = null; if (done) done(); return; }
   state.paused = true; $('dialog').classList.remove('hidden'); typeLine();
 }
 let typer = null;
@@ -147,6 +152,10 @@ function typeLine() {
 }
 function nextDialog() {
   const full = dialogLines[dialogIdx];
+  if (typeof full !== 'string') {
+    clearInterval(typer); $('dialog').classList.add('hidden'); state.paused = false;
+    const cb0 = dialogDone; dialogDone = null; if (cb0) cb0(); return;
+  }
   if ($('dialog-text').textContent.length < full.length) { clearInterval(typer); $('dialog-text').textContent = full; return; }
   if (++dialogIdx < dialogLines.length) return typeLine();
   $('dialog').classList.add('hidden'); state.paused = false;
@@ -228,6 +237,10 @@ function setupTouch() {
   // B: descer da moto (só aparece de moto)
   const B = $('btnB');
     if (B) B.addEventListener('pointerdown', (e) => { e.preventDefault(); pressAction('e'); });
+
+  // BOMBA: joga bomba de tinta (igual ao ENTER no PC)
+  const BB = $('btnBomba');
+  if (BB) BB.addEventListener('pointerdown', (e) => { e.preventDefault(); pressBomba(); });
 
   // BOLA: embaixadinha (só aparece perto da bola)
   const J = $('btnJ');
