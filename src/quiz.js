@@ -52,6 +52,31 @@ export const QUIZ_OSXTRES = {
   ],
 };
 
+export const QUIZ_VERACIDADE = {
+  titulo: 'VERACIDADE',
+  card: 'veracidade',
+  perguntas: [
+    {
+      q: 'Quem é o Veracidade?',
+      opcoes: ['Mauro Neri, artista que desde 2002 deixa pelo menos um desenho por dia pela cidade', 'Um coletivo de artistas que só pinta em dia de festa', 'O dono da New Concrete', 'Um cantor de rap da quebrada'],
+      resposta: 0,
+      erro: 'Quase! O Veracidade é o Mauro Neri, que desde 2002 deixa pelo menos um desenho por dia pela cidade.',
+    },
+    {
+      q: 'Quais são as marcas do trabalho do Veracidade?',
+      opcoes: ['Retratos gigantes de gente famosa', 'Casinhas amarelas flutuando e frases que brincam com "ver a cidade"', 'Só letras enormes em preto e branco', 'Pinturas de animais da floresta'],
+      resposta: 1,
+      erro: 'Releia o card: o trabalho dele tem casinhas amarelas flutuando e frases que brincam com "ver a cidade".',
+    },
+    {
+      q: 'O que significa a frase "Uma cidade sem suas histórias perde suas cores"?',
+      opcoes: ['Que a cidade precisa de mais tinta cinza', 'Que só os prédios novos importam', 'Que, quando a arte e as histórias de um lugar somem, ele perde a identidade', 'Que as cores são só enfeite'],
+      resposta: 2,
+      erro: 'Pense nos muros cinzas do bairro: sem as pinturas, ninguém lembrava quem pintou o quê.',
+    },
+  ],
+};
+
 // ---------- tela do quiz ----------
 let quizEl = null;
 const VIDAS = 3;

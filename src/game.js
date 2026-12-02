@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import map from './mapdata.json';
 import { state, getMove, consumeAction } from './state.js';
 import { showDialog, setHint, updateHud, openMural, setRidingUI, setJuggleUI, openCaixaCloseup } from './ui.js';
-import { openQuiz, QUIZ_OMIK, QUIZ_OSXTRES } from './quiz.js';
+import { openQuiz, QUIZ_OMIK, QUIZ_OSXTRES, QUIZ_VERACIDADE } from './quiz.js';
 import { openBatalha } from './batalha.js';
+import { openChefao } from './chefao.js';
 
 const T = map.T;
 const ROAD = new Set(['#', '-', '|', 'b', 'o']);          // moto só anda aqui
@@ -68,7 +69,7 @@ const PRACA = { x: 352, y: 400 };        // canto de cima/esquerda da praça (px
 const MARIA_FALAS = [
   'Dona Maria:\nÔ, meu jovem! Então foi você que achou a caixa... Fui eu que deixei ali. Tava esperando alguém aparecer faz tempo.',
   'Dona Maria:\nOlha esses muros. Já foram os mais coloridos da quebrada. Cada desenho contava quem a gente é, de onde veio e o que não aceita ficar calado.',
-  'Dona Maria:\nAí chegou a New Concrate falando em "modernizar" o bairro. Pra eles, grafite é sujeira. Mandaram passar tinta cinza em tudo, e quando a cor some, a história vai embora junto. Hoje tem moleque aqui que nem sabe quem pintou o quê.',
+  'Dona Maria:\nAí chegou a New Concrete falando em "modernizar" o bairro. Pra eles, grafite é sujeira. Mandaram passar tinta cinza em tudo, e quando a cor some, a história vai embora junto. Hoje tem moleque aqui que nem sabe quem pintou o quê.',
   'Dona Maria:\nMas nem tudo se perdeu, não. Três artistas deixaram aqui obras que valem ouro: o osxtres, o Mikael Omik e o Veracidade.',
   'Dona Maria:\nO Mikael Omik tem o papel de representar a identidade e pertencimento dentro da arte da periferia.',
   'Dona Maria:\nO osxtres apresentam um rico trabalho de produções ligada à coletividade, às relações humanas e às memórias compartilhadas.',
@@ -133,6 +134,7 @@ export class GameScene extends Phaser.Scene {
     this.buildWorld();
     this.buildFase1();
     this.buildFase2Muro();
+    this.buildPredio();
     this.buildPracaDeco();
     this.buildNav();
     this.buildAnims();
@@ -264,6 +266,59 @@ export class GameScene extends Phaser.Scene {
     const bx = f.caixa.x * T, by = f.caixa.y * T + T - 4;
     this.bau2 = this.add.sprite(bx, by, 'bau', 0).setOrigin(0.5, 1).setScale(0.7).setDepth(by);
     this.bau2Block = this.block(bx - 10, by - 8, 20, 8);
+  }
+
+  // ------------------------------------------------- FASE 3: prédio antigo da New Concrete (em cima da quadra)
+  // Desenhado no código (sem imagem). Porta no meio, embaixo: E pra entrar e enfrentar o Coronel.
+  buildPredio() {
+    const X = 35 * T, W = 7 * T, H = 3 * T, cx = X + W / 2;        // 224x96, centrado em cima da quadra
+    const g = this.add.graphics().setDepth(H);
+    const R = (x, y, w, h, c) => g.fillStyle(c, 1).fillRect(X + x, y, w, h);
+    const ESCURO = 0x1b1230, CONC = 0x8d90a7, CONC2 = 0x7c7893, VIGA = 0x6b6785, CLARO = 0x9a9db2;
+
+    R(0, 0, W, H, ESCURO);                                          // contorno
+    R(2, 2, W - 4, H - 2, CONC);                                    // parede de concreto
+    for (let y = 8, r = 0; y < H - 2; y += 6, r++) {                // tijolos
+      R(2, y, W - 4, 1, CONC2);
+      for (let x = 2 + (r % 2) * 8; x < W - 2; x += 16) R(x, y, 1, Math.min(5, H - 2 - y), CONC2);
+    }
+    R(0, 0, W, 8, 0x4a4560); R(0, 0, W, 2, 0x6d6f88);               // topo
+    for (let x = 8; x < W - 8; x += 11) R(x, 8, 2, 6 + ((x * 7) % 14), CLARO);   // tinta cinza escorrendo
+    R(2, 30, W - 4, 3, VIGA); R(2, 54, W - 4, 3, VIGA);             // vigas dos andares
+
+    // janelas: 0 = escura/quebrada, 1 = luz acesa, 2 = tapada com tábua
+    const jan = (x, y, tipo) => {
+      R(x - 1, y - 1, 22, 16, ESCURO);
+      R(x, y, 20, 14, tipo === 2 ? CONC2 : 0x241a45);
+      if (tipo === 0) R(x + 2, y + 2, 3, 1, 0x5a5578);
+      if (tipo === 1) { R(x + 2, y + 2, 16, 10, 0xffd23f); R(x + 9, y + 2, 2, 10, ESCURO); }
+      if (tipo === 2) { R(x, y + 4, 20, 2, 0x4a4560); R(x, y + 9, 20, 2, 0x4a4560); }
+    };
+    const xs = [22, 62, 102, 142, 182];
+    [0, 2, null, 0, 1].forEach((t, i) => { if (t !== null) jan(xs[i], 11, t); });   // andar de cima (o "!" fica no meio)
+    [2, 0, 1, 2, 0].forEach((t, i) => jan(xs[i], 36, t));                          // andar do meio
+    [20, 48, 160, 184].forEach((x, i) => jan(x, 64, [0, 2, 2, 0][i]));             // térreo, dos lados da porta
+
+    // placa e porta
+    R(72, 58, 80, 13, ESCURO); R(74, 60, 76, 9, 0x4a4560);
+    this.add.text(cx, 64.5, 'NEW CONCRETE', { fontFamily: '"Press Start 2P", monospace', fontSize: '6px', color: '#9a9db2' })
+      .setOrigin(0.5).setResolution(2).setDepth(H + 1);
+    R(98, 70, 28, 26, ESCURO); R(100, 72, 24, 24, 0x0d0818); R(104, 76, 16, 20, 0x241a45);
+    R(94, 94, 36, 2, VIGA);
+
+    // grafite colorido aparecendo nas pontas (a cor ainda não foi toda apagada)
+    [[4, 12, 0xff4fa3], [6, 36, 0x3de0c8], [4, 62, 0xffd23f], [210, 16, 0x3db8e0], [208, 40, 0xff8a3d], [210, 66, 0xff4fa3]].forEach(([x, y, c]) => {
+      R(x - 1, y, 12, 10, ESCURO); R(x, y + 1, 10, 8, c); R(x + 1, y + 2, 4, 1, 0xffffff);
+    });
+    R(0, H - 2, W, 2, ESCURO);
+
+    this.block(X, 0, W, H);                                         // ninguém atravessa o prédio
+
+    // "!" em cima da porta e área de interação (entra na lista dos murais, então o resto do fluxo já funciona)
+    const mark = this.add.text(cx, 24, '!', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffd23f', stroke: '#000', strokeThickness: 4 })
+      .setOrigin(0.5, 1).setResolution(2).setDepth(20000);
+    this.tweens.add({ targets: mark, y: mark.y - 6, yoyo: true, repeat: -1, duration: 500 });
+    this.murais.push({ id: 'mural-3', mark, rect: new Phaser.Geom.Rectangle(cx - 40, H - 10, 80, 60) });
   }
 
   // ------------------------------------------------- FASE 2: decoração da praça (favela raiz)
@@ -840,7 +895,7 @@ export class GameScene extends Phaser.Scene {
     bt.style.cssText = "margin:14px 0 auto;font-family:'Press Start 2P',monospace;font-size:12px;padding:12px 18px;background:#3de0c8;color:#1b1230;border:3px solid #1a1a22;cursor:pointer;";
     ov.append(img, bt); document.body.appendChild(ov);
     const tecla = (e) => { if (['e', 'E', 'Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); fechar(); } };
-    const quiz = src.includes('osxtres') ? QUIZ_OSXTRES : QUIZ_OMIK;
+    const quiz = src.includes('osxtres') ? QUIZ_OSXTRES : src.includes('veracidade') ? QUIZ_VERACIDADE : QUIZ_OMIK;
     const fechar = () => { window.removeEventListener('keydown', tecla); ov.remove(); openQuiz(quiz, aoFechar); };
     this.time.delayedCall(500, () => window.addEventListener('keydown', tecla));
     bt.addEventListener('click', fechar);
@@ -943,7 +998,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.bauAberto && Phaser.Math.Distance.Between(p.x, p.y, this.bau.x, this.bau.y - 8) < 46) { hint = 'E: abrir o baú'; target = 'bau'; }
       if (!this.bau2Aberto && Phaser.Math.Distance.Between(p.x, p.y, this.bau2.x, this.bau2.y - 8) < 46) { hint = 'E: abrir o baú'; target = 'bau2'; }
       const m = this.murais.find((m) => Phaser.Geom.Rectangle.Contains(m.rect, p.x, p.y - 4));
-      if (m) { hint = 'E: ver o mural'; target = m; }
+      if (m) { hint = m.id === 'mural-3' ? 'E: entrar no prédio' : 'E: ver o mural'; target = m; }
     }
     if (this.juggling) hint = 'ESPAÇO: toca quando a sombra brilhar';
     else if (!hint && !this.riding && this.nearBall) hint = 'ESPAÇO: embaixadinha';
@@ -1023,8 +1078,19 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: 0, delay: 6000, duration: 1500, onComplete: () => g.destroy() });
   }
 
+  iniciarChefao(m) {
+    state.paused = true;
+    showDialog(['Coronel Fachada:\nEntão você eliminou os meus aliados... Agora vai ter que passar por cima de mim para ganhar!'], () => openChefao(() => {
+      showDialog(['Coronel Fachada:\nNão... as paredes... tinham que ficar todas iguais!', 'Os capangas desaparecem. O caminho até o mural está livre.'], () => { this.chefaoVencido = true; this.openMural(m); });
+    }));
+  }
+
   openMural(m) {
-    openMural(m.id, () => {
+    // fase 3 (mural-3, Veracidade): primeiro o Coronel, depois o mural
+    if (m.id === 'mural-3' && !this.chefaoVencido) { this.iniciarChefao(m); return; }
+    const abrir = (cb) => (m.id === 'mural-3' ? this.mostrarCardOmik(cb, 'assets/cards/card_veracidade.png') : openMural(m.id, cb));
+    abrir(() => {
+      state.paused = false;
       state.found.add(m.id); m.mark.destroy(); updateHud();
       if (state.found.size === state.totalMurais) {
         showDialog([`Aí, ${state.name}! Tu achou os 3 murais da quebrada.`, 'Cada muro conta uma história, e agora tu sabe três delas. 🎉']);
