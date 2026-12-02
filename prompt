@@ -1,0 +1,74 @@
+CONTEXTO: jogo "PIXEL DA QUEBRADA" (nome do documento do grupo: "Entre Muros"). Leia tudo antes de responder.
+
+== QUEM SOU EU ==
+Maruã, profissional multimídia. Fale comigo em português do Brasil bem informal, com gíria, sempre.
+
+== COMO QUERO QUE VOCÊ TRABALHE ==
+- Direto e reto, sem explicação, economizando palavras ao máximo. Só pergunte quando for necessário. Sem inventar moda.
+- Ao modificar código existente: mostrar o trecho inteiro a REMOVER e depois o trecho inteiro que ENTRA no lugar. Dizer quais arquivos mudam.
+- Uma coisa de cada vez, passo a passo. Perguntar antes de qualquer mudança que não esteja clara.
+- Não quebrar o que já funciona. Respeitar o que existe, mexer só no pedido.
+- Eu gero as imagens no GPT; você só me passa prompts no estilo do jogo (ou prepara/recorta as imagens: remover fundo verde, redimensionar, sem sobra de verde/branco nas bordas).
+- Se algo cultural/de artistas estiver incerto, avise em vez de inventar.
+- Windows, CMD do VS Code (NÃO PowerShell). O comando python NÃO funciona no meu PC; use Node ou comandos de CMD. Git: git add . / git commit -m "msg" / git push.
+
+== O JOGO ==
+RPG 2D pixel art estilo Pokémon FireRed sobre arte periférica. Slogan: "Cada muro conta uma história." Projeto de faculdade (jogo + cartaz com QR code + infográfico + formulário de devolutiva). Textos em português, linguagem de quebrada.
+Enredo do grupo: bairro fictício Vila Spray; Dona Maria (NPC guardiã, entrega o mapa); chefe final Coronel Fachada (empresa New Concrete); inimigos: Apagadores (robôs de tinta cinza) e Vigilantes (drones). 3 artistas reais: Omik (identidade, fase 1), Osxtres (coletividade, fase 2), Veracidade (expressão, fase 3). Fase 3: chefão com 5 chances, volta à Dona Maria com o cartaz final.
+Cada fase: chegar no baú, abrir, ver o card do artista, responder perguntas, o muro cinza ganha cor.
+
+== STACK ==
+Phaser 3 (arcade physics) + Vite 5, JavaScript puro (ES modules). Supabase opcional para os cards (VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env). Deploy: GitHub + Vercel (saída "dist"). Pasta: C:\Users\marua\OneDrive\Documentos\Dev26\game.
+Rodar: npm install / npm run dev (localhost:5173). Build: npm run build.
+Tela 480x320, tile 32px, pixelArt. Interface em DOM (HTML/CSS, fonte Press Start 2P) por cima do canvas.
+
+== ARQUIVOS ==
+index.html, src/main.js (config Phaser; window.__game), src/game.js (quase todo o jogo, GameScene), src/ui.js, src/state.js, src/cards.js (Supabase + cards de exemplo + sendFeedback), src/style.css (cores --bg #1b1230, --pink #ff4fa3, --teal #3de0c8, --yellow #ffd23f), src/mapdata.json (FONTE DA VERDADE do mapa), supabase/schema.sql, public/assets/ (tiles/, props/, sprites/, cards/), raw/, tools/ (scripts Python antigos), checar.mjs (node checar.mjs confere assets).
+CUIDADO: NÃO rodar tools/gen_map.py (apaga o mapa atual). Não apagar sprites prontos em public/assets. Antes de mexer, peça o arquivo atual se precisar (eu colo).
+
+== MAPA (src/mapdata.json) ==
+83x54 tiles (W:83, H:54, T:32). Chão em ASCII: # asfalto, - e | faixa, c calçada, p piso rachado, g grama, d terra, b bueiro, o poça, s escada. Casas 3x4 tiles (telhado em cima, fachada embaixo), muros de mural 2x2, postes, fios, varais, pontos de ônibus, quadra (34,3 9x6), start (3,32), moto (8,32).
+Rua principal: linhas 31-33. Bar do Seu Zé em (27,26).
+Fase 2: placa "FASE 2 EM BREVE" desenhada no código (const FASE2 = {x:62,y:23} em game.js, método buildFase2). Terreno atual ali: área grande de piso rachado com manchas de grama/terra e um poste, vazia.
+DECIDIDO: a fase 2 fica exatamente onde está a placa e é uma PRAÇA. Tamanho da praça, entrada, onde ficam o muro cinza e o baú, e casas em volta ainda A DEFINIR (perguntar só o que faltar).
+
+== FASE 1 (Omik) — PRONTA, estrutura a reaproveitar ==
+Local: rua desce em x45..49 a partir da linha 34, vira à direita nas linhas 44-48 até x74.
+mapdata.json -> "fase1": entrada {47,34}, caixa(baú) {72.5,45}, muro {x70,y43,w5,h2}, guardas [{67.5,46.5}], patrulha {x47,y1 38,y2 43}.
+game.js (GameScene) tem:
+- buildFase1(): muro_cinza (160x64, public/assets/props/muro_cinza.png) com colisão + baú (sprite 'bau', escala 0.7, colisão pequena) na frente do muro.
+- Drones (drone_sheet 40x40, 4x3: 0-1 parado, 2-5 movendo, 6-7 alerta, 8-9 persegue, 10-11 garra): buildDrone, resetDrone, updateDrone, desenhaDrone, capturar, bombaNosDrones, derrubarDrone. 2 drones: 1 patrulha cima/baixo na rua + 1 guarda parado perto do baú. Campo de detecção = círculo visível (DRONE.raio 90px, amarelo calmo, vermelho em alerta, pisca). Estados: patrulha/pausa/guarda/alerta(0.5s)/persegue/volta/captura. Chase mais lento que andar a pé (vPersegue 88 < WALK 92); de moto dá pra fugir.
+- Captura: jaula (jaula_sheet 44x45, 4 frames) fecha, tela escurece, jogador volta pra fase1.entrada, drones voltam pro posto. SEM sistema de vidas.
+- Bomba de tinta (ENTER): lancarBomba/splash; splash emite this.events 'bomba-explodiu'(x,y); drone é destruído se a explosão cair a <=46px dele (DRONE.acerto). Bomba cai a 150px do jogador.
+- Baú: E perto -> abrirBau(): treme, abre (frames 0-1 fechado, 2 aberto brilhando, 3 aberto com estrela; bau_sheet.png 200x50, frames 50x50), flash + brilho, depois mostrarCardOmik() (overlay DOM com public/assets/cards/card_mikael_omik.png, fecha com E/Enter/ESPAÇO/ESC/botão).
+- this.capturado = trava do jogador (captura e baú abrindo). state.paused = pausa geral.
+- Vilão (villain_sheet 59x56, 3 col x 5 linhas: frente 0-2, costas 3-5, esquerda 6-8, direita 9-11, risada 12) e qg_cinza.png (203x192) existem mas ainda NÃO estão no jogo (chefão da fase 3).
+
+== O QUE EXISTE NO RESTO DO JOGO ==
+Tela inicial (Mano/Mina, nome até 12 letras no localStorage, tutorial), HUD (nome, MURAIS x/3, GOLS, BOMBAS), moto (monta/desce, só no asfalto, grau com ESPAÇO), quadra com bola/gols/embaixadinha, cachorros, pontos de ônibus piscando, 3 murais com card + quiz (openMural em ui.js), caixa abandonada no início (bilhete + 8 bombas de tinta + setas até a Dona Maria), Dona Maria no centro da praça nova.
+Controles PC: setas/WASD, E ou Enter interagir, ESPAÇO grau/embaixadinha, ENTER joga bomba. Celular: joystick + botões A/B.
+Constantes em game.js: WALK 92, RIDE 215, DRONE {...}, FASE2, DONA_MARIA, CAIXA.
+
+== ASSETS PRONTOS ==
+public/assets/sprites: villain_sheet.png, drone_sheet.png, jaula_sheet.png, bau_sheet.png, menino/menina (+moto, grau, throw), cachorro, dona_maria, bola, poste_apagado, moto_parada.
+public/assets/props: qg_cinza.png, muro_cinza.png, casas (casa_azul/amarela/rosa/verde/tijolo), bar_ze, padaria, murais, quadra, praca, caixa, setas, bomba, caixa_dagua, etc.
+public/assets/cards: card_mikael_omik.png (720px largura).
+
+== PENDÊNCIAS ==
+- Fase 1: 3 perguntas do Omik + muro ganha cor (falta; preciso colar ui.js, cards.js, index.html pra reaproveitar o quiz dos murais).
+- Nome do vilão/prédio: gerado como "Doutor Cinza" / "CINZA S.A." mas o grupo usa Coronel Fachada (New Concrete). Decidir.
+- Texto da Dona Maria em game.js escreve "New Concrate" (conferir grafia).
+- image_url do card dos murais não é mostrado; sendFeedback sem formulário; quiz diz "+1 ponto" sem pontuação; mural conta como achado mesmo sem acertar; cards de exemplo são placeholders.
+
+== FASE 2 (Osxtres, coletividade) — DIVIDIR EM PARTES ==
+Fazer uma parte por vez, só avançar quando eu disser que está ok:
+PARTE 1: mapa da fase 2 = praça no lugar da placa (62,23) (mapdata.json: chão da praça, casas em volta, bloco "fase2" com entrada, muro, baú; mover/tirar a placa depois).
+PARTE 2: assets (prompts pro GPT no estilo do jogo, eu gero, você recorta e confere tamanhos).
+PARTE 3: carregar assets e montar o cenário no game.js (muro cinza + baú, igual fase 1).
+PARTE 4: obstáculos/inimigos e mecânica da fase 2 (tema coletividade) — A DEFINIR comigo, não inventar.
+PARTE 5: baú abre -> card do Osxtres (com imagem) + perguntas.
+PARTE 6: muro ganha cor + liga com a progressão (HUD, MURAIS, fim da fase) e tira a placa "EM BREVE".
+Sobre o artista Osxtres: só usar o que eu passar (card e documento do grupo). Se faltar info, perguntar.
+
+== MEU PEDIDO ==
+Começar pela PARTE 1 da fase 2 (praça no lugar da placa). Antes de mexer, me pergunte só o que faltar e peça o src/mapdata.json e o src/game.js atuais se precisar.

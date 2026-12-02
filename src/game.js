@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import map from './mapdata.json';
 import { state, getMove, consumeAction } from './state.js';
 import { showDialog, setHint, updateHud, openMural, setRidingUI, setJuggleUI, openCaixaCloseup } from './ui.js';
+import { openQuiz, QUIZ_OMIK, QUIZ_OSXTRES } from './quiz.js';
+import { openBatalha } from './batalha.js';
 
 const T = map.T;
 const ROAD = new Set(['#', '-', '|', 'b', 'o']);          // moto só anda aqui
@@ -56,7 +58,9 @@ const DIA = {
 const TOUCH = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 // ---- FASE 2: posição da placa (em tiles) ----
-const FASE2 = { x: 62, y: 23 };
+const FASE2 = { x: 58, y: 30 };
+
+
 
 // ---- DONA MARIA: lugar (no centro da praça) e falas ----
 const DONA_MARIA = { x: 512, y: 524 };   // em PIXELS: centro da roda da praça (pé dela)
@@ -102,6 +106,8 @@ export class GameScene extends Phaser.Scene {
     ['caixa','seta_cima','seta_baixo','seta_esq','seta_dir','bomba']
       .forEach((n) => this.load.image(n, `assets/props/${n}.png`));
     this.load.image('muro_cinza', 'assets/props/muro_cinza.png');
+    ['mesa','banco','mangueira','poste','pneu','lixeira']
+      .forEach((n) => this.load.image('praca_' + n, `assets/props/praca_${n}.png`));
     this.load.spritesheet('bau', 'assets/sprites/bau_sheet.png', { frameWidth: 50, frameHeight: 50 });
     ['poste_apagado','moto_parada','bola'].forEach((n) => this.load.image(n, `assets/sprites/${n}.png`));
     ['menino','menina'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: 32, frameHeight: 44 }));
@@ -125,8 +131,9 @@ export class GameScene extends Phaser.Scene {
 
     this.buildGround(W, H);
     this.buildWorld();
-    this.buildFase2();
     this.buildFase1();
+    this.buildFase2Muro();
+    this.buildPracaDeco();
     this.buildNav();
     this.buildAnims();
     this.buildPlayer();
@@ -246,6 +253,33 @@ export class GameScene extends Phaser.Scene {
     const bx = f.caixa.x * T, by = f.caixa.y * T + T - 4;       // baú na frente, centrado no muro
     this.bau = this.add.sprite(bx, by, 'bau', 0).setOrigin(0.5, 1).setScale(0.7).setDepth(by);
     this.bauBlock = this.block(bx - 10, by - 8, 20, 8);
+  }
+
+  // ------------------------------------------------- FASE 2: muro cinza + baú na praça
+  buildFase2Muro() {
+    const f = map.fase2, m = f.muro;
+    const mx = m.x * T, my = m.y * T, mw = m.w * T, mh = m.h * T;
+    this.muroCinza2 = this.add.image(mx, my, 'muro_cinza').setOrigin(0).setDepth(my + mh);
+    this.block(mx, my, mw, mh);
+    const bx = f.caixa.x * T, by = f.caixa.y * T + T - 4;
+    this.bau2 = this.add.sprite(bx, by, 'bau', 0).setOrigin(0.5, 1).setScale(0.7).setDepth(by);
+    this.bau2Block = this.block(bx - 10, by - 8, 20, 8);
+  }
+
+  // ------------------------------------------------- FASE 2: decoração da praça (favela raiz)
+  // [chave, x do centro (px), y do pé (px), largura da colisão, altura da colisão]
+  buildPracaDeco() {
+    const itens = [
+      ['praca_mangueira', 1872, 736, 52, 16],
+      ['praca_pneu',      1850, 776, 24, 10],
+      ['praca_banco',     2146, 690, 60, 10],
+      ['praca_mesa',      2120, 768, 80, 22],
+      ['praca_lixeira',   2150, 822, 18, 8],
+    ];
+    itens.forEach(([k, x, y, bw, bh]) => {
+      this.add.image(x, y, k).setOrigin(0.5, 1).setDepth(y);
+      this.block(x - bw / 2, y - bh, bw, bh);
+    });
   }
 
   // ------------------------------------------------- DONA MARIA (NPC, no centro da praça)
@@ -677,8 +711,9 @@ export class GameScene extends Phaser.Scene {
       this.drones.push(d);
     };
     const p = f.patrulha;
-    novo({ tipo: 'patrulha', x0: p.x * T + T / 2, y0: p.y1 * T + T / 2, y1: p.y1 * T + T / 2, y2: p.y2 * T + T / 2 });
-    f.guardas.forEach((g) => novo({ tipo: 'guarda', x0: g.x * T, y0: g.y * T }));
+    novo({ fase: 1, entrada: f.entrada, tipo: 'patrulha', x0: p.x * T + T / 2, y0: p.y1 * T + T / 2, y1: p.y1 * T + T / 2, y2: p.y2 * T + T / 2 });
+    f.guardas.forEach((g) => novo({ fase: 1, entrada: f.entrada, tipo: 'guarda', x0: g.x * T, y0: g.y * T }));
+
     this.capturado = false;                                   // trava o jogador (captura e baú abrindo)
     this.events.on('bomba-explodiu', (ex, ey) => this.bombaNosDrones(ex, ey));
   }
@@ -761,7 +796,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(1100, () => {
       cam.fadeOut(300, 13, 8, 24);
       cam.once('camerafadeoutcomplete', () => {
-        const e = map.fase1.entrada;
+        const e = d.entrada;
         p.setPosition(e.x * T + T / 2, e.y * T + T - 4); p.setVelocity(0, 0);
         cam.centerOn(p.x, p.y);
         j.destroy();
@@ -794,20 +829,50 @@ export class GameScene extends Phaser.Scene {
     });
   }
   // card do Omik em tela cheia (E, Enter, ESPAÇO, ESC ou botão fecham)
-  mostrarCardOmik(aoFechar) {
+  mostrarCardOmik(aoFechar, src = 'assets/cards/card_mikael_omik.png') {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:16px 0;background:rgba(13,8,24,.9);';
     const img = new Image();
-    img.src = 'assets/cards/card_mikael_omik.png';
+    img.src = src;
     img.style.cssText = 'margin-top:auto;width:min(92vw,720px);border:4px solid #ff4fa3;border-radius:8px;box-shadow:0 0 30px #ff4fa388;';
     const bt = document.createElement('button');
     bt.textContent = 'CONTINUAR';
     bt.style.cssText = "margin:14px 0 auto;font-family:'Press Start 2P',monospace;font-size:12px;padding:12px 18px;background:#3de0c8;color:#1b1230;border:3px solid #1a1a22;cursor:pointer;";
     ov.append(img, bt); document.body.appendChild(ov);
     const tecla = (e) => { if (['e', 'E', 'Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); fechar(); } };
-    const fechar = () => { window.removeEventListener('keydown', tecla); ov.remove(); if (aoFechar) aoFechar(); };
+    const quiz = src.includes('osxtres') ? QUIZ_OSXTRES : QUIZ_OMIK;
+    const fechar = () => { window.removeEventListener('keydown', tecla); ov.remove(); openQuiz(quiz, aoFechar); };
     this.time.delayedCall(500, () => window.addEventListener('keydown', tecla));
     bt.addEventListener('click', fechar);
+  }
+
+  // ------------------------------------------------- FASE 2: dica + batalha de reflexo, depois abre o baú
+  iniciarBatalha() {
+    this.bau2Aberto = true; state.paused = true; this.capturado = true;
+    showDialog(['Os Vigilantes chegaram! Seja rápido!'], () => openBatalha(() => { this.bau2Aberto = false; this.abrirBau2(); }));
+  }
+
+  // ------------------------------------------------- BAÚ da fase 2 (card do Osxtres)
+
+  abrirBau2() {
+    this.bau2Aberto = true; state.paused = true; this.capturado = true;
+    const b = this.bau2, cam = this.cameras.main;
+    if (!this.anims.exists('bau-abre')) {
+      this.anims.create({ key: 'bau-abre', frames: [0, 1, 0, 1, 0, 1, 2, 3].map((f) => ({ key: 'bau', frame: f })), frameRate: 6, repeat: 0 });
+      this.anims.create({ key: 'bau-brilha', frames: [2, 3].map((f) => ({ key: 'bau', frame: f })), frameRate: 3, repeat: -1 });
+    }
+    const luz = this.add.image(b.x, b.y - 14, 'brilho').setScale(0.2).setBlendMode(Phaser.BlendModes.ADD).setDepth(b.y + 1).setAlpha(0);
+    cam.shake(700, 0.002);
+    b.anims.play('bau-abre');
+    b.once('animationcomplete', () => {
+      b.anims.play('bau-brilha');
+      cam.flash(250, 255, 235, 160);
+      this.tweens.add({ targets: luz, alpha: 0.9, scale: 1.6, duration: 500 });
+      this.time.delayedCall(900, () => this.mostrarCardOmik(() => {
+        this.tweens.add({ targets: luz, alpha: 0.35, duration: 400 });
+        this.capturado = false; state.paused = false;
+      }, 'assets/cards/card_osxtres.png'));
+    });
   }
 
   // ------------------------------------------------------------------ update
@@ -876,6 +941,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.caixaAberta && Phaser.Math.Distance.Between(p.x, p.y, this.caixa.x, this.caixa.y - 6) < 44) { hint = 'E: abrir a caixa'; target = 'caixa'; }
       if (Phaser.Math.Distance.Between(p.x, p.y, this.maria.x, this.maria.y - 4) < 44) { hint = 'E: falar com a Dona Maria'; target = 'maria'; }
       if (!this.bauAberto && Phaser.Math.Distance.Between(p.x, p.y, this.bau.x, this.bau.y - 8) < 46) { hint = 'E: abrir o baú'; target = 'bau'; }
+      if (!this.bau2Aberto && Phaser.Math.Distance.Between(p.x, p.y, this.bau2.x, this.bau2.y - 8) < 46) { hint = 'E: abrir o baú'; target = 'bau2'; }
       const m = this.murais.find((m) => Phaser.Geom.Rectangle.Contains(m.rect, p.x, p.y - 4));
       if (m) { hint = 'E: ver o mural'; target = m; }
     }
@@ -888,6 +954,7 @@ export class GameScene extends Phaser.Scene {
       else if (target === 'caixa') this.abrirCaixa();
       else if (target === 'maria') this.falarDonaMaria();
       else if (target === 'bau') this.abrirBau();
+      else if (target === 'bau2') this.iniciarBatalha();
       else if (target) this.openMural(target);
     }
 

@@ -20,19 +20,19 @@
   "ppppppgggppppppppppppppppppppppppppppgpboppppppppc#|#ccccccccccccccccccccccc#|#cppp",
   "ppppppppggppppppppppppppppppppppppppppsspppppddddc###ccccccccccccccccccccccc###cppp",
   "pppppppppppppppppppppppppppppppppppppopppdddddddpc#|#ccccccccccccccccccccccc#|#cppp",
-  "ppppppppppppppppppppppppppppppppppppppppppppppdppc###pppppppppdpppppgpgpdccc###cppp",
-  "dppppppppppppppppppppppppppppppppppppppbppppppdppc#b#ppppppppdpppdppppppdccc#|#cppp",
-  "dppppppppppppppppppppppppppppppppppppppppppppppdpc###dpppgdpppdpppppdppdpccc###cppp",
-  "pppppdpppppdddppppppppppppppppppppppppppppppppdddc#|#pddppppppdppgppppdppccc#b#cppp",
-  "pppppgpppppgdgpppppppccccpccccccccppccppcpcdccodpc###pgpppppppppppdpddpppccc###cppp",
-  "oppppdggpppppppppppppc#b##o###o#############o######|#dgpppppdppppdddppppdccc#|#cppp",
-  "pppppgggpppppppppppppp##-#-#-b-#-#-#-#-#-#-#-#-#-####dppppdppdpppppdppdppccc###cppp",
-  "pppppgggpppppppppppppc#|############o##b#b#########|#pppddppdpgpppppppppdccc#|#cppp",
-  "pppgggggppppppoppgpppc###cccpcpccpcccppcccpccdcccccccgpppppdpppppppppddppccc###cppp",
-  "pppggppppppppggppggggg#o#cpppppppppppppppppccccccccccdpgpdppgppppppdpppppccc#|#cppp",
-  "ppppopppgpppgggppggggg###coppppppppppppppppccccccccccpdppdppppppdggdpppppccc#o#cppp",
-  "ppppppppgpppgggppggggg#b#cpppppppppppppppppccccccccccpgpppgppppgpgddppppdccc#|#cppp",
-  "ppppppppppppppgssgggggo##cpppppppppppppppppccccccccccppppppdpdppdppgpdpggccc###cppp",
+  "ppppppppppppppppppppppppppppppppppppppppppppppdppc###pppppppppppppppgpgpdccc###cppp",
+  "dppppppppppppppppppppppppppppppppppppppbppppppdppc#b#ppppppppppppdppppppdccc#|#cppp",
+  "dppppppppppppppppppppppppppppppppppppppppppppppdpc###dpppcccccccccccdppdpccc###cppp",
+  "pppppdpppppdddppppppppppppppppppppppppppppppppdddc#|#pddpcccccccccccppdppccc#b#cppp",
+  "pppppgpppppgdgpppppppccccpccccccccppccppcpcdccodpc###pgppcccccccccccddpppccc###cppp",
+  "oppppdggpppppppppppppc#b##o###o#############o######|#dgppcccccccccccppppdccc#|#cppp",
+  "pppppgggpppppppppppppp##-#-#-b-#-#-#-#-#-#-#-#-#-####dpppcccccccccccppdppccc###cppp",
+  "pppppgggpppppppppppppc#|############o##b#b#########|#pppdcccccccccccppppdccc#|#cppp",
+  "pppgggggppppppoppgpppc###cccpcpccpcccppcccpccdcccccccgpppcccccccccccpddppccc###cppp",
+  "pppggppppppppggppggggg#o#cpppppppppppppppppccccccccccdpgpdppcccccppdpppppccc#|#cppp",
+  "ppppopppgpppgggppggggg###coppppppppppppppppccccccccccpdppdppcccccggdpppppccc#o#cppp",
+  "ppppppppgpppgggppggggg#b#cpppppppppppppppppccccccccccpgpppgpcccccgddppppdccc#|#cppp",
+  "ppppppppppppppgssgggggo##cpppppppppppppppppccccccccccppppppdcccccppgpdpggccc###cppp",
   "ccccdccccccccccppccccp#|#cppdccdcccccccccccpcccdcccccccccccccccccccccccccccc#|#cccc",
   "##############o###########################b##b#################################cccc",
   "-#-#-b-#-#-#-#-#-#-#-#####-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#-#b#-#-####cccc",
@@ -503,56 +503,366 @@
    "y": 26,
    "tank": true
   },
-  {"k": "casa_azul", "x": 38, "y": 35, "tank": false},
-  {"k": "casa_amarela", "x": 41, "y": 35, "tank": true},
-  {"k": "casa_rosa", "x": 38, "y": 40, "tank": false},
-  {"k": "casa_tijolo", "x": 41, "y": 40, "tank": false},
-  {"k": "casa_verde", "x": 38, "y": 45, "tank": true},
-  {"k": "casa_azul", "x": 41, "y": 45, "tank": false},
-  {"k": "casa_amarela", "x": 51, "y": 39, "tank": false},
-  {"k": "casa_rosa", "x": 54, "y": 39, "tank": true},
-  {"k": "casa_tijolo", "x": 57, "y": 39, "tank": false},
-  {"k": "casa_verde", "x": 60, "y": 39, "tank": false},
-  {"k": "casa_azul", "x": 63, "y": 39, "tank": true},
-  {"k": "casa_amarela", "x": 66, "y": 39, "tank": false},
-  {"k": "casa_rosa", "x": 69, "y": 39, "tank": false},
-  {"k": "casa_verde", "x": 75, "y": 44, "tank": false},
-  {"k": "casa_azul", "x": 69, "y": 48, "tank": false},
-  {"k": "casa_amarela", "x": 72, "y": 48, "tank": true},
-  {"k": "casa_rosa", "x": 75, "y": 48, "tank": false},
-  {"k": "casa_tijolo", "x": 44, "y": 50, "tank": false},
-  {"k": "casa_verde", "x": 47, "y": 50, "tank": true},
-  {"k": "casa_azul", "x": 50, "y": 50, "tank": false},
-  {"k": "casa_amarela", "x": 53, "y": 50, "tank": false},
-  {"k": "casa_rosa", "x": 56, "y": 50, "tank": true},
-  {"k": "casa_tijolo", "x": 59, "y": 50, "tank": false},
-  {"k": "casa_verde", "x": 62, "y": 50, "tank": false},
-  {"k": "casa_azul", "x": 65, "y": 50, "tank": true},
-  {"k": "casa_azul", "x": 72, "y": 39, "tank": true},
-  {"k": "casa_amarela", "x": 75, "y": 39, "tank": false},
-  {"k": "casa_rosa", "x": 78, "y": 39, "tank": false},
-  {"k": "casa_tijolo", "x": 51, "y": 34, "tank": true},
-  {"k": "casa_verde", "x": 54, "y": 34, "tank": false},
-  {"k": "casa_azul", "x": 57, "y": 34, "tank": false},
-  {"k": "casa_amarela", "x": 60, "y": 34, "tank": true},
-  {"k": "casa_rosa", "x": 63, "y": 34, "tank": false},
-  {"k": "casa_tijolo", "x": 66, "y": 34, "tank": false},
-  {"k": "casa_verde", "x": 69, "y": 34, "tank": true},
-  {"k": "casa_azul", "x": 72, "y": 34, "tank": false},
-  {"k": "casa_amarela", "x": 75, "y": 34, "tank": false},
-  {"k": "casa_rosa", "x": 78, "y": 34, "tank": true},
-  {"k": "casa_tijolo", "x": 78, "y": 44, "tank": false},
-  {"k": "casa_verde", "x": 78, "y": 48, "tank": false},
-  {"k": "casa_azul", "x": 35, "y": 35, "tank": true},
-  {"k": "casa_amarela", "x": 35, "y": 40, "tank": false},
-  {"k": "casa_rosa", "x": 35, "y": 45, "tank": false},
-  {"k": "casa_tijolo", "x": 32, "y": 35, "tank": true},
-  {"k": "casa_verde", "x": 32, "y": 40, "tank": false},
-  {"k": "casa_azul", "x": 32, "y": 45, "tank": false},
-  {"k": "casa_amarela", "x": 41, "y": 50, "tank": true},
-  {"k": "casa_rosa", "x": 38, "y": 50, "tank": false},
-  {"k": "casa_tijolo", "x": 35, "y": 50, "tank": false},
-  {"k": "casa_verde", "x": 32, "y": 50, "tank": true}
+  {
+   "k": "casa_azul",
+   "x": 38,
+   "y": 35,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 41,
+   "y": 35,
+   "tank": true
+  },
+  {
+   "k": "casa_rosa",
+   "x": 38,
+   "y": 40,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 41,
+   "y": 40,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 38,
+   "y": 45,
+   "tank": true
+  },
+  {
+   "k": "casa_azul",
+   "x": 41,
+   "y": 45,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 51,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 54,
+   "y": 39,
+   "tank": true
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 57,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 60,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 63,
+   "y": 39,
+   "tank": true
+  },
+  {
+   "k": "casa_amarela",
+   "x": 66,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 69,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 75,
+   "y": 44,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 69,
+   "y": 48,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 72,
+   "y": 48,
+   "tank": true
+  },
+  {
+   "k": "casa_rosa",
+   "x": 75,
+   "y": 48,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 44,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 47,
+   "y": 50,
+   "tank": true
+  },
+  {
+   "k": "casa_azul",
+   "x": 50,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 53,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 56,
+   "y": 50,
+   "tank": true
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 59,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 62,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 65,
+   "y": 50,
+   "tank": true
+  },
+  {
+   "k": "casa_azul",
+   "x": 72,
+   "y": 39,
+   "tank": true
+  },
+  {
+   "k": "casa_amarela",
+   "x": 75,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 78,
+   "y": 39,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 51,
+   "y": 34,
+   "tank": true
+  },
+  {
+   "k": "casa_verde",
+   "x": 54,
+   "y": 34,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 57,
+   "y": 34,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 60,
+   "y": 34,
+   "tank": true
+  },
+  {
+   "k": "casa_rosa",
+   "x": 63,
+   "y": 34,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 66,
+   "y": 34,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 69,
+   "y": 34,
+   "tank": true
+  },
+  {
+   "k": "casa_azul",
+   "x": 72,
+   "y": 34,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 75,
+   "y": 34,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 78,
+   "y": 34,
+   "tank": true
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 78,
+   "y": 44,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 78,
+   "y": 48,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 35,
+   "y": 35,
+   "tank": true
+  },
+  {
+   "k": "casa_amarela",
+   "x": 35,
+   "y": 40,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 35,
+   "y": 45,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 32,
+   "y": 35,
+   "tank": true
+  },
+  {
+   "k": "casa_verde",
+   "x": 32,
+   "y": 40,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 32,
+   "y": 45,
+   "tank": false
+  },
+  {
+   "k": "casa_amarela",
+   "x": 41,
+   "y": 50,
+   "tank": true
+  },
+  {
+   "k": "casa_rosa",
+   "x": 38,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 35,
+   "y": 50,
+   "tank": false
+  },
+  {
+   "k": "casa_verde",
+   "x": 32,
+   "y": 50,
+   "tank": true
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 54,
+   "y": 15,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 54,
+   "y": 19,
+   "tank": true
+  },
+  {
+   "k": "casa_verde",
+   "x": 54,
+   "y": 23,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 68,
+   "y": 15,
+   "tank": true
+  },
+  {
+   "k": "casa_amarela",
+   "x": 68,
+   "y": 19,
+   "tank": false
+  },
+  {
+   "k": "casa_tijolo",
+   "x": 68,
+   "y": 23,
+   "tank": true
+  },
+  {
+   "k": "casa_amarela",
+   "x": 57,
+   "y": 15,
+   "tank": false
+  },
+  {
+   "k": "casa_azul",
+   "x": 65,
+   "y": 15,
+   "tank": false
+  },
+  {
+   "k": "casa_rosa",
+   "x": 57,
+   "y": 26,
+   "tank": true
+  },
+  {
+   "k": "casa_verde",
+   "x": 65,
+   "y": 26,
+   "tank": false
+  }
  ],
  "murais": [
   {
@@ -705,11 +1015,47 @@
   }
  ],
  "fase1": {
-  "entrada": {"x": 47, "y": 34},
-  "caixa": {"x": 72.5, "y": 45},
-  "muro": {"x": 70, "y": 43, "w": 5, "h": 2},
-  "guardas": [{"x": 67.5, "y": 46.5}],
-  "patrulha": {"x": 47, "y1": 38, "y2": 43}
+  "entrada": {
+   "x": 47,
+   "y": 34
+  },
+  "caixa": {
+   "x": 72.5,
+   "y": 45
+  },
+  "muro": {
+   "x": 70,
+   "y": 43,
+   "w": 5,
+   "h": 2
+  },
+  "guardas": [
+   {
+    "x": 67.5,
+    "y": 46.5
+   }
+  ],
+  "patrulha": {
+   "x": 47,
+   "y1": 38,
+   "y2": 43
+  }
+ },
+ "fase2": {
+  "entrada": {
+   "x": 62,
+   "y": 28
+  },
+  "caixa": {
+   "x": 62.5,
+   "y": 19
+  },
+  "muro": {
+   "x": 60,
+   "y": 17,
+   "w": 5,
+   "h": 2
+  }
  },
  "bueiro_nota": ""
 }
