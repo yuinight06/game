@@ -8,6 +8,7 @@ const ROAD = new Set(['#', '-', '|', 'b', 'o']);          // moto só anda aqui
 const TILE_KEY = { '#':'asfalto', '-':'asfalto_faixa_h', '|':'asfalto_faixa', c:'calcada', p:'piso_rachado', g:'grama', d:'terra', b:'bueiro', o:'poca', s:'escada' };
 const WALK = 92, RIDE = 215, DOG_SPEED = 150, DOG_RETURN = 85;
 const JUG = { PER: 0.7, JANELA: 0.62, LIMITE: 1.12 };   // embaixadinha: tempo de cada toque (s) e janela de acerto
+const DRONE = { raio: 90, vPatrulha: 55, vPersegue: 88, vVolta: 70, pausa: 0.7, acerto: 46 };   // raio do campo (px), velocidades e área que a bomba acerta
 
 // ---- limpa postes: nada colado em ponto de ônibus e luz nunca em cima de fio ----
 (function limpaPostes() {
@@ -100,6 +101,8 @@ export class GameScene extends Phaser.Scene {
     this.load.image('praca', 'assets/props/praca.png');
     ['caixa','seta_cima','seta_baixo','seta_esq','seta_dir','bomba']
       .forEach((n) => this.load.image(n, `assets/props/${n}.png`));
+    this.load.image('muro_cinza', 'assets/props/muro_cinza.png');
+    this.load.spritesheet('bau', 'assets/sprites/bau_sheet.png', { frameWidth: 50, frameHeight: 50 });
     ['poste_apagado','moto_parada','bola'].forEach((n) => this.load.image(n, `assets/sprites/${n}.png`));
     ['menino','menina'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: 32, frameHeight: 44 }));
     ['menino_moto','menina_moto'].forEach((n) => this.load.spritesheet(n, `assets/sprites/${n}.png`, { frameWidth: MOTO_W, frameHeight: MOTO_H }));
@@ -108,6 +111,8 @@ export class GameScene extends Phaser.Scene {
     this.load.spritesheet('cachorro', 'assets/sprites/cachorro.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('cachorro_sentado', 'assets/sprites/cachorro_sentado.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('dona_maria', 'assets/sprites/dona_maria.png', { frameWidth: 32, frameHeight: 44 });
+    this.load.spritesheet('drone', 'assets/sprites/drone_sheet.png', { frameWidth: 40, frameHeight: 40 });
+    this.load.spritesheet('jaula', 'assets/sprites/jaula_sheet.png', { frameWidth: 44, frameHeight: 45 });
   }
 
   // ----------------------------------------------------------------- create
@@ -121,6 +126,7 @@ export class GameScene extends Phaser.Scene {
     this.buildGround(W, H);
     this.buildWorld();
     this.buildFase2();
+    this.buildFase1();
     this.buildNav();
     this.buildAnims();
     this.buildPlayer();
@@ -133,6 +139,7 @@ export class GameScene extends Phaser.Scene {
     this.buildSetas();
     this.buildBrilho();
     this.buildBusLight();
+    this.buildDrone();
 
     this.physics.add.collider(this.player, this.solids);
     this.dogs.forEach((d) => this.physics.add.collider(d.sprite, this.solids));
@@ -230,6 +237,17 @@ export class GameScene extends Phaser.Scene {
     this.block(px - 36, by - 8, 72, 8);                            // ninguém atravessa a placa
   }
 
+  // ------------------------------------------------- FASE 1 (muro cinza + baú na frente)
+  buildFase1() {
+    const f = map.fase1, m = f.muro;
+    const mx = m.x * T, my = m.y * T, mw = m.w * T, mh = m.h * T;
+    this.muroCinza = this.add.image(mx, my, 'muro_cinza').setOrigin(0).setDepth(my + mh);
+    this.block(mx, my, mw, mh);
+    const bx = f.caixa.x * T, by = f.caixa.y * T + T - 4;       // baú na frente, centrado no muro
+    this.bau = this.add.sprite(bx, by, 'bau', 0).setOrigin(0.5, 1).setScale(0.7).setDepth(by);
+    this.bauBlock = this.block(bx - 10, by - 8, 20, 8);
+  }
+
   // ------------------------------------------------- DONA MARIA (NPC, no centro da praça)
   buildDonaMaria() {
     const { x, y } = DONA_MARIA;
@@ -310,6 +328,7 @@ export class GameScene extends Phaser.Scene {
     };
     map.houses.forEach((h) => mark(h.x, h.y, 3, 4));
     map.murais.forEach((m) => mark(m.x, m.y, 2, 2));
+    mark(map.fase1.muro.x, map.fase1.muro.y, map.fase1.muro.w, map.fase1.muro.h);
     map.postes.forEach(([x, y]) => mark(x, y, 1, 1));
     mark(Math.floor(DONA_MARIA.x / T), Math.floor((DONA_MARIA.y - 4) / T), 1, 1);   // Dona Maria: cachorro desvia
     this.buses.forEach((b) => mark(Math.floor(b.px / T) - 1, Math.floor((b.pb - 16) / T), 3, 1));
@@ -637,9 +656,163 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // ------------------------------------------------- DRONE PATROLHA (fase 1)
+  buildDrone() {
+    const f = map.fase1;
+    const an = (key, frames, rate, repeat = -1) => this.anims.create({ key, frames: frames.map((fr) => ({ key: 'drone', frame: fr })), frameRate: rate, repeat });
+    an('drone-parado', [0, 1], 4); an('drone-move', [2, 3, 4, 5], 8); an('drone-alerta', [6, 7], 10);
+    an('drone-persegue', [8, 9], 10); an('drone-garra', [10, 11], 8);
+    this.drones = [];
+    const novo = (cfg) => {
+      const guarda = cfg.tipo === 'guarda';
+      const d = {
+        ...cfg, x: cfg.x0, y: cfg.y0, dir: 1, estado: guarda ? 'guarda' : 'patrulha', t: 0, vivo: true,
+        sombra: this.add.ellipse(0, 0, 18, 7, 0x000000, 0.3).setDepth(-3),
+        spr: this.add.sprite(cfg.x0, cfg.y0, 'drone', 0).setDepth(25000),
+        campo: this.add.graphics().setDepth(-3),
+        alerta: this.add.text(0, 0, '!', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ff3355', stroke: '#000', strokeThickness: 4 })
+          .setOrigin(0.5, 1).setResolution(2).setDepth(25001).setVisible(false),
+      };
+      d.spr.anims.play(guarda ? 'drone-parado' : 'drone-move');
+      this.drones.push(d);
+    };
+    const p = f.patrulha;
+    novo({ tipo: 'patrulha', x0: p.x * T + T / 2, y0: p.y1 * T + T / 2, y1: p.y1 * T + T / 2, y2: p.y2 * T + T / 2 });
+    f.guardas.forEach((g) => novo({ tipo: 'guarda', x0: g.x * T, y0: g.y * T }));
+    this.capturado = false;                                   // trava o jogador (captura e baú abrindo)
+    this.events.on('bomba-explodiu', (ex, ey) => this.bombaNosDrones(ex, ey));
+  }
+  resetDrone(d) {
+    d.x = d.x0; d.t = 0;
+    if (d.tipo === 'patrulha') { d.y = d.y2; d.dir = -1; d.estado = 'patrulha'; d.spr.anims.play('drone-move', true); }
+    else { d.y = d.y0; d.estado = 'guarda'; d.spr.anims.play('drone-parado', true); }
+  }
+  updateDrone(dt) {
+    if (!this.drones) return;
+    const p = this.player, px = p.x, py = p.y - 4;
+    this.drones.forEach((d) => {
+      if (!d.vivo) return;
+      if (d.estado !== 'captura' && !this.capturado && !state.paused) {
+        const dist = Phaser.Math.Distance.Between(d.x, d.y, px, py);
+        const ir = (tx, ty, v) => { const a = Math.atan2(ty - d.y, tx - d.x); d.x += Math.cos(a) * v * dt; d.y += Math.sin(a) * v * dt; };
+        const set = (estado, anim) => { d.estado = estado; d.t = 0; d.spr.anims.play(anim, true); };
+        const guarda = d.tipo === 'guarda';
+        d.t += dt;
+        if (['patrulha', 'pausa', 'volta', 'guarda'].includes(d.estado) && dist < DRONE.raio) set('alerta', 'drone-alerta');
+        else if (d.estado === 'patrulha') {
+          d.y += d.dir * DRONE.vPatrulha * dt;
+          if (d.y >= d.y2 || d.y <= d.y1) { d.y = Phaser.Math.Clamp(d.y, d.y1, d.y2); d.dir *= -1; set('pausa', 'drone-parado'); }
+        } else if (d.estado === 'pausa') {
+          if (d.t > DRONE.pausa) set('patrulha', 'drone-move');
+        } else if (d.estado === 'alerta') {
+          if (d.t > 0.5) set('persegue', 'drone-persegue');
+        } else if (d.estado === 'persegue') {
+          ir(px, py, DRONE.vPersegue);
+          if (dist < 20) this.capturar(d);
+          else if (dist > DRONE.raio * 1.7) set('volta', 'drone-move');
+        } else if (d.estado === 'volta') {
+          const ty = guarda ? d.y0 : Phaser.Math.Clamp(d.y, d.y1, d.y2);
+          ir(d.x0, ty, DRONE.vVolta);
+          if (Math.hypot(d.x0 - d.x, ty - d.y) < 4) {
+            d.x = d.x0; if (guarda) d.y = d.y0;
+            set(guarda ? 'guarda' : 'patrulha', guarda ? 'drone-parado' : 'drone-move');
+          }
+        }
+      }
+      if (d.vivo) this.desenhaDrone(d);
+    });
+  }
+  // bomba de tinta explodiu: derruba o drone que estiver perto do ponto
+  bombaNosDrones(ex, ey) {
+    (this.drones || []).forEach((d) => {
+      if (!d.vivo || d.estado === 'captura') return;
+      if (Phaser.Math.Distance.Between(ex, ey, d.x, d.y) <= DRONE.acerto) this.derrubarDrone(d);
+    });
+  }
+  derrubarDrone(d) {
+    d.vivo = false;
+    d.campo.destroy(); d.alerta.destroy(); d.sombra.destroy();
+    d.spr.anims.stop(); d.spr.setTint(0xff4fa3);
+    this.cameras.main.shake(120, 0.003);
+    this.tweens.add({
+      targets: d.spr, y: d.y, angle: 200, duration: 350, ease: 'Quad.easeIn',
+      onComplete: () => this.tweens.add({ targets: d.spr, alpha: 0, delay: 500, duration: 500, onComplete: () => d.spr.destroy() }),
+    });
+  }
+  desenhaDrone(d) {
+    const quente = d.estado === 'alerta' || d.estado === 'persegue' || d.estado === 'captura';
+    const cor = quente ? 0xff3355 : 0xffd23f;
+    const pisca = Math.sin(this.time.now / (quente ? 70 : 280)) * 0.5 + 0.5;
+    d.campo.clear();
+    d.campo.fillStyle(cor, 0.1 + 0.12 * pisca).fillCircle(d.x, d.y, DRONE.raio);
+    d.campo.lineStyle(2, cor, 0.55 + 0.3 * pisca).strokeCircle(d.x, d.y, DRONE.raio);
+    const voo = d.y - 18 + Math.sin(this.time.now / 200) * 2;
+    d.spr.setPosition(d.x, voo);
+    d.sombra.setPosition(d.x, d.y);
+    d.alerta.setPosition(d.x, voo - 22).setVisible(d.estado === 'alerta' || d.estado === 'persegue');
+  }
+  // jaula fecha, tela escurece, jogador volta pro início da fase 1 e os drones voltam pro posto
+  capturar(d) {
+    d.estado = 'captura'; d.spr.anims.play('drone-garra', true);
+    const p = this.player, cam = this.cameras.main;
+    state.paused = true; this.capturado = true; p.setVelocity(0, 0);
+    const j = this.add.sprite(p.x, p.y + 2, 'jaula', 0).setOrigin(0.5, 1).setDepth(p.y + 2);
+    [150, 300, 450].forEach((ms, i) => this.time.delayedCall(ms, () => j.setFrame(i + 1)));
+    this.time.delayedCall(1100, () => {
+      cam.fadeOut(300, 13, 8, 24);
+      cam.once('camerafadeoutcomplete', () => {
+        const e = map.fase1.entrada;
+        p.setPosition(e.x * T + T / 2, e.y * T + T - 4); p.setVelocity(0, 0);
+        cam.centerOn(p.x, p.y);
+        j.destroy();
+        this.drones.forEach((r) => { if (r.vivo) this.resetDrone(r); });
+        this.capturado = false; state.paused = false;
+        cam.fadeIn(300, 13, 8, 24);
+      });
+    });
+  }
+
+  // ------------------------------------------------- BAÚ da fase 1 (E abre: treme, abre, brilha, mostra o card do Omik)
+  abrirBau() {
+    this.bauAberto = true; state.paused = true; this.capturado = true;    // congela jogador e drones
+    const b = this.bau, cam = this.cameras.main;
+    if (!this.anims.exists('bau-abre')) {
+      this.anims.create({ key: 'bau-abre', frames: [0, 1, 0, 1, 0, 1, 2, 3].map((f) => ({ key: 'bau', frame: f })), frameRate: 6, repeat: 0 });
+      this.anims.create({ key: 'bau-brilha', frames: [2, 3].map((f) => ({ key: 'bau', frame: f })), frameRate: 3, repeat: -1 });
+    }
+    const luz = this.add.image(b.x, b.y - 14, 'brilho').setScale(0.2).setBlendMode(Phaser.BlendModes.ADD).setDepth(b.y + 1).setAlpha(0);
+    cam.shake(700, 0.002);
+    b.anims.play('bau-abre');
+    b.once('animationcomplete', () => {
+      b.anims.play('bau-brilha');
+      cam.flash(250, 255, 235, 160);
+      this.tweens.add({ targets: luz, alpha: 0.9, scale: 1.6, duration: 500 });
+      this.time.delayedCall(900, () => this.mostrarCardOmik(() => {
+        this.tweens.add({ targets: luz, alpha: 0.35, duration: 400 });
+        this.capturado = false; state.paused = false;
+      }));
+    });
+  }
+  // card do Omik em tela cheia (E, Enter, ESPAÇO, ESC ou botão fecham)
+  mostrarCardOmik(aoFechar) {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:16px 0;background:rgba(13,8,24,.9);';
+    const img = new Image();
+    img.src = 'assets/cards/card_mikael_omik.png';
+    img.style.cssText = 'margin-top:auto;width:min(92vw,720px);border:4px solid #ff4fa3;border-radius:8px;box-shadow:0 0 30px #ff4fa388;';
+    const bt = document.createElement('button');
+    bt.textContent = 'CONTINUAR';
+    bt.style.cssText = "margin:14px 0 auto;font-family:'Press Start 2P',monospace;font-size:12px;padding:12px 18px;background:#3de0c8;color:#1b1230;border:3px solid #1a1a22;cursor:pointer;";
+    ov.append(img, bt); document.body.appendChild(ov);
+    const tecla = (e) => { if (['e', 'E', 'Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); fechar(); } };
+    const fechar = () => { window.removeEventListener('keydown', tecla); ov.remove(); if (aoFechar) aoFechar(); };
+    this.time.delayedCall(500, () => window.addEventListener('keydown', tecla));
+    bt.addEventListener('click', fechar);
+  }
+
   // ------------------------------------------------------------------ update
   update(_, delta) {
-    const dt = delta / 1000, p = this.player, mv = this.throwing ? { x: 0, y: 0 } : getMove();
+    const dt = delta / 1000, p = this.player, mv = (this.throwing || this.capturado) ? { x: 0, y: 0 } : getMove();
     if (this.juggling && (this.riding || state.paused)) this.stopJuggle(false);
     const speed = this.riding ? RIDE : WALK;
     let vx = mv.x * speed, vy = mv.y * speed;
@@ -702,6 +875,7 @@ export class GameScene extends Phaser.Scene {
       if (Phaser.Math.Distance.Between(p.x, p.y, this.moto.x, this.moto.y) < 38) { hint = 'E: montar na moto'; target = 'moto'; }
       if (!this.caixaAberta && Phaser.Math.Distance.Between(p.x, p.y, this.caixa.x, this.caixa.y - 6) < 44) { hint = 'E: abrir a caixa'; target = 'caixa'; }
       if (Phaser.Math.Distance.Between(p.x, p.y, this.maria.x, this.maria.y - 4) < 44) { hint = 'E: falar com a Dona Maria'; target = 'maria'; }
+      if (!this.bauAberto && Phaser.Math.Distance.Between(p.x, p.y, this.bau.x, this.bau.y - 8) < 46) { hint = 'E: abrir o baú'; target = 'bau'; }
       const m = this.murais.find((m) => Phaser.Geom.Rectangle.Contains(m.rect, p.x, p.y - 4));
       if (m) { hint = 'E: ver o mural'; target = m; }
     }
@@ -713,6 +887,7 @@ export class GameScene extends Phaser.Scene {
       else if (target === 'moto') this.mountOrDismount();
       else if (target === 'caixa') this.abrirCaixa();
       else if (target === 'maria') this.falarDonaMaria();
+      else if (target === 'bau') this.abrirBau();
       else if (target) this.openMural(target);
     }
 
@@ -727,6 +902,7 @@ export class GameScene extends Phaser.Scene {
     this.updateJuggle(dt);
 
     this.dogs.forEach((d) => this.updateDog(d, dt));
+    this.updateDrone(dt);
     p.setDepth(p.y); this.nameLabel.setPosition(p.x, p.y - (this.riding ? 50 + 12 * this.wheelie : 46)).setVisible(true);
     this.moto.setDepth(this.moto.y);
   }
