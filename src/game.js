@@ -642,7 +642,7 @@ export class GameScene extends Phaser.Scene {
     return ROAD.has((map.ground[ty] || '')[tx]);
   }
   // quantos dos 4 cantos da moto estão no asfalto (4 = totalmente na rua)
-  roadScore(x, y) { return [[-8, 0], [8, 0], [-8, -8], [8, -8]].filter(([dx, dy]) => this.roadAt(x + dx, y + dy)).length; }
+  roadScore(x, y) { return [[-8, -2], [8, -2], [-8, -8], [8, -8]].filter(([dx, dy]) => this.roadAt(x + dx, y + dy)).length; }
 
   // -------------------------------------------------------------------- bola
   buildBall() {
@@ -1066,7 +1066,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.riding) {                                    // moto só na rua (mas deixa sair se estiver travada na beira)
       const here = this.roadScore(p.x, p.y);
-      const okMove = (nx, ny) => { const s = this.roadScore(nx, ny); return s === 4 || (here < 4 && s > here); };
+      const okMove = (nx, ny) => { const s = this.roadScore(nx, ny); return s === 4 || (here < 4 && s >= here); };
       if (vx && !okMove(p.x + vx * dt, p.y)) vx = 0;
       if (vy && !okMove(p.x, p.y + vy * dt)) vy = 0;
     }
