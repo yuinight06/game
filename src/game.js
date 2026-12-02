@@ -849,7 +849,7 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------- FASE 2: dica + batalha de reflexo, depois abre o baú
   iniciarBatalha() {
     this.bau2Aberto = true; state.paused = true; this.capturado = true;
-    showDialog(['Os Vigilantes chegaram! Seja rápido!'], () => openBatalha(() => { this.bau2Aberto = false; this.abrirBau2(); }));
+    showDialog(['Os Vigilantes chegaram! Seja rápido!'], () => openBatalha(() => { this.bau2Aberto = false; this.abrirBau2(); }, { fundo: 'praca' }));
   }
 
   // ------------------------------------------------- BAÚ da fase 2 (card do Osxtres)
