@@ -9,6 +9,8 @@ export const state = {
   stick: { x: 0, y: 0 },
   action: false,          // botão de interação (E / A) pressionado neste frame
   found: new Set(),
+  fases: new Set(),       // fases concluídas (1, 2, 3)
+  cards: new Set(),       // cards conquistados (omik, osxtres, veracidade)
   totalMurais: 3,
   bombas: 0,              // bombas de tinta (ganha 8 ao abrir a caixa)
   bomba: false,           // ENTER pressionado neste frame (jogar bomba)

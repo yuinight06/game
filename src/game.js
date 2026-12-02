@@ -5,6 +5,7 @@ import { showDialog, setHint, updateHud, openMural, setRidingUI, setJuggleUI, op
 import { openQuiz, QUIZ_OMIK, QUIZ_OSXTRES, QUIZ_VERACIDADE } from './quiz.js';
 import { openBatalha } from './batalha.js';
 import { openChefao } from './chefao.js';
+import { openQuebraCabeca } from './final.js';
 
 const T = map.T;
 const ROAD = new Set(['#', '-', '|', 'b', 'o']);          // moto só anda aqui
@@ -78,7 +79,26 @@ const MARIA_FALAS = [
   'Dona Maria:\nSua missão é achar os três murais, conhecer a história de cada artista e mostrar que entendeu o recado deles. Mas fica ligado: Coronel Fachada espalhou os capangas dele pela quebrada, e eles vão tentar te atrapalhar.',
   'Dona Maria:\nSegue as setas de tinta que eu deixei pelo caminho. Elas levam até o primeiro mural.',
 ];
-const MARIA_REPETE = ['Dona Maria:\nSegue as setas de tinta que eu deixei pelo caminho. Elas levam até o primeiro mural.'];
+// o que ela repete depende de quantos cards o jogador já tem
+const MARIA_REPETE = [
+  ['Dona Maria:\nSegue as setas de tinta que eu deixei pelo caminho. Elas levam até o primeiro mural.'],
+  ['Dona Maria:\nO Omik já tá contigo! Agora vai atrás do mural do Osxtres.'],
+  ['Dona Maria:\nFalta só o Veracidade. O mural dele tá no prédio antigo atrás do campo de futebol, o QG da New Concrete. Cuidado com o Coronel!'],
+];
+// volta com os 3 cards (Fase 3, parte 2)
+const MARIA_FINAL = [
+  'Dona Maria:\nEu sabia que era você. Ô, meu jovem... você trouxe as três.',
+  'Dona Maria:\nCada card guarda uma voz: identidade, coletividade e expressão. Separados, são histórias. Juntos, formam algo maior.',
+  'Dona Maria:\nAgora junta tudo. Vai, encaixa cada um no lugar.',
+];
+const MARIA_DEPOIS = ['Dona Maria:\nOlha as cores voltando pra quebrada... Essas histórias agora são tuas também.'];
+
+// grafite que aparece no muro quando ele ganha cor
+const ARTE = {
+  omik:       { fundo: ['#ffd23f', '#ff8a3d'], tinta: ['#ff4fa3', '#3db8e0', '#ffffff'], nome: 'OMIK', corNome: '#ff4fa3' },
+  osxtres:    { fundo: ['#3de0c8', '#3db8e0'], tinta: ['#ff4fa3', '#ffd23f', '#1b1230'], nome: 'OSXTRES', corNome: '#ffd23f' },
+  veracidade: { fundo: ['#9ad8ff', '#ff8a3d'], tinta: ['#ffd23f', '#ff4fa3', '#ffffff'], nome: 'VER A CIDADE', corNome: '#ffd23f' },
+};
 
 // ---- CAIXA + SETAS (começo do jogo) ----
 const CAIXA = { x: 3, y: 33 };           // tile da caixa, logo abaixo do start (3,32)
@@ -271,17 +291,114 @@ export class GameScene extends Phaser.Scene {
 
   // ------------------------------------------------- FASE 3: QG da New Concrete (imagem qg_cinza.png, em cima da quadra)
   buildPredio() {
-    const QG_ESCALA = 0.5;                                          // 1 = tamanho original (203x192). Mexe aqui pra aumentar/diminuir
-    const cx = 38.5 * T, base = 3 * T;                              // centrado em cima da quadra, pé do prédio colado no topo dela
+    const QG_ESCALA = 0.82;                                         // 1 = tamanho original (203x192). Mexe aqui pra aumentar/diminuir
+    const q = map.quadra;
+    const cx = (q.x + q.w / 2) * T, base = q.y * T;                 // atrás da quadra, pé do prédio colado no topo dela
     const w = 203 * QG_ESCALA, h = 192 * QG_ESCALA;
-    this.add.image(cx, base, 'qg_cinza').setOrigin(0.5, 1).setScale(QG_ESCALA).setDepth(base);
+    this.qgImg = this.add.image(cx, base, 'qg_cinza').setOrigin(0.5, 1).setScale(QG_ESCALA).setDepth(base);
     this.block(cx - w / 2, base - h, w, h);                         // ninguém atravessa o prédio
+    this.qgArea = { x: Math.floor((cx - w / 2) / T), y: Math.floor((base - h) / T), w: Math.ceil(w / T), h: Math.ceil(h / T) };
 
-    // "!" em cima do portão e área de interação (entra na lista dos murais, então o resto do fluxo já funciona)
-    const mark = this.add.text(cx, base - h * 0.45, '!', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffd23f', stroke: '#000', strokeThickness: 4 })
+    // "!" em cima do portão e área de interação (na frente do portão)
+    const mark = this.add.text(cx, base - h * 0.32, '!', { fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffd23f', stroke: '#000', strokeThickness: 4 })
       .setOrigin(0.5, 1).setResolution(2).setDepth(20000);
     this.tweens.add({ targets: mark, y: mark.y - 6, yoyo: true, repeat: -1, duration: 500 });
-    this.murais.push({ id: 'mural-3', mark, rect: new Phaser.Geom.Rectangle(cx - 40, base - 10, 80, 60) });
+    this.murais.push({ id: 'mural-3', mark, rect: new Phaser.Geom.Rectangle(cx - 44, base - 12, 88, 52) });
+  }
+
+  // ------------------------------------------------- MURO GANHA COR (fases 1, 2 e 3)
+  // gera a versão colorida do muro cinza (ou do QG) desenhando o grafite do artista por cima
+  pintaMuro(artista) {
+    const dst = 'muro_cor_' + artista;
+    if (this.textures.exists(dst)) return dst;
+    const a = ARTE[artista], src = this.textures.get('muro_cinza').getSourceImage();
+    const w = src.width, h = src.height;
+    const tex = this.textures.createCanvas(dst, w, h), c = tex.getContext();
+    c.imageSmoothingEnabled = false;
+    c.drawImage(src, 0, 0);
+    const x0 = 6, y0 = 7, x1 = w - 6, y1 = h - 6;
+    const gr = c.createLinearGradient(x0, 0, x1, 0);
+    gr.addColorStop(0, a.fundo[0]); gr.addColorStop(1, a.fundo[1]);
+    c.fillStyle = gr; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    let s = artista.length * 977 + 13;
+    const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 46; i++) {                                  // respingos
+      const bs = 2 + Math.floor(r() * 3) * 2;
+      c.fillStyle = a.tinta[i % a.tinta.length];
+      c.fillRect(Math.round(x0 + r() * (x1 - x0 - bs)), Math.round(y0 + r() * (y1 - y0 - bs)), bs, bs);
+    }
+    for (let x = x0 + 3; x < x1 - 4; x += 9) {                      // escorridos
+      c.fillStyle = a.tinta[(x / 9 | 0) % a.tinta.length];
+      c.fillRect(x, y0, 3, 4 + Math.floor(r() * 10));
+    }
+    const R = (x, y, ww, hh, col) => { c.fillStyle = col; c.fillRect(x, y, ww, hh); };
+    const mx = w / 2;
+    if (artista === 'omik') {                                       // menininha (Onika)
+      R(mx - 11, 11, 22, 8, '#1b1230'); R(mx - 14, 9, 8, 8, '#1b1230'); R(mx + 6, 9, 8, 8, '#1b1230');
+      R(mx - 9, 16, 18, 16, '#1b1230'); R(mx - 8, 17, 16, 14, '#8a5a3c');
+      R(mx - 5, 21, 3, 4, '#1b1230'); R(mx + 2, 21, 3, 4, '#1b1230'); R(mx - 2, 27, 4, 2, '#ff4fa3');
+    } else if (artista === 'osxtres') {                             // três círculos juntos (coletividade)
+      [[-12, '#ff4fa3'], [0, '#ffd23f'], [12, '#1b1230']].forEach(([dx, col]) => {
+        c.fillStyle = col; c.beginPath(); c.arc(mx + dx, 21, 9, 0, Math.PI * 2); c.fill();
+      });
+    } else {                                                        // casinhas amarelas flutuando
+      [[-40, 14], [-6, 10], [28, 16]].forEach(([dx, y]) => {
+        R(mx + dx, y + 6, 14, 10, '#1b1230'); R(mx + dx + 1, y + 7, 12, 8, '#ffd23f');
+        c.fillStyle = '#1b1230'; c.beginPath(); c.moveTo(mx + dx - 2, y + 7); c.lineTo(mx + dx + 7, y - 1); c.lineTo(mx + dx + 16, y + 7); c.fill();
+        R(mx + dx + 5, y + 10, 4, 5, '#1b1230');
+      });
+    }
+    c.font = `${a.nome.length > 8 ? 8 : 10}px "Press Start 2P", monospace`;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = 4; c.strokeStyle = '#1b1230'; c.strokeText(a.nome, mx, h - 17);
+    c.fillStyle = a.corNome; c.fillText(a.nome, mx, h - 17);
+    tex.refresh();
+    return dst;
+  }
+  // QG da New Concrete tomado pela arte: respingos na fachada e a placa vira "ARTE VIVA"
+  pintaQG() {
+    const dst = 'qg_cor';
+    if (this.textures.exists(dst)) return dst;
+    const src = this.textures.get('qg_cinza').getSourceImage(), w = src.width, h = src.height;
+    const tex = this.textures.createCanvas(dst, w, h), c = tex.getContext();
+    c.imageSmoothingEnabled = false;
+    c.drawImage(src, 0, 0);
+    c.globalCompositeOperation = 'source-atop';                     // só pinta onde já tem prédio
+    let s = 4242;
+    const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const cores = ['#ff4fa3', '#ffd23f', '#3de0c8', '#3db8e0', '#ff8a3d'];
+    c.globalAlpha = 0.75;
+    for (let i = 0; i < 70; i++) {
+      const bs = 3 + Math.floor(r() * 4) * 2;
+      c.fillStyle = cores[i % cores.length];
+      c.fillRect(Math.round(r() * (w - bs)), Math.round(95 + r() * (h - 100)), bs, bs);
+    }
+    for (let x = 8; x < w - 8; x += 11) { c.fillStyle = cores[(x / 11 | 0) % cores.length]; c.fillRect(x, 120, 4, 6 + Math.floor(r() * 18)); }
+    c.globalAlpha = 1;
+    c.fillStyle = '#1b1230'; c.fillRect(66, 97, 72, 22);
+    c.fillStyle = '#ff4fa3'; c.fillRect(68, 99, 68, 18);
+    c.font = '7px "Press Start 2P", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#ffffff'; c.fillText('ARTE VIVA', 102, 109);
+    tex.refresh();
+    return dst;
+  }
+  // troca o cinza pela versão colorida com um fade e tinta espirrando
+  colorir(img, key) {
+    if (!img || img.texture.key === key) return;
+    const novo = this.add.image(img.x, img.y, key).setOrigin(img.originX, img.originY).setScale(img.scaleX, img.scaleY).setDepth(img.depth + 0.5).setAlpha(0);
+    this.tweens.add({ targets: novo, alpha: 1, duration: 900, onComplete: () => { img.setTexture(key); novo.destroy(); } });
+    const b = img.getBounds();
+    for (let i = 0; i < 6; i++) this.time.delayedCall(i * 120, () => this.splash(b.x + Math.random() * b.width, b.bottom - 4 + Math.random() * 10, true));
+  }
+  // fase concluída: muro ganha cor, HUD atualiza, mostra o card conquistado
+  concluirFase(n, aoFim) {
+    state.fases.add(n);
+    const alvo = { 1: [this.muroCinza, 'omik'], 2: [this.muroCinza2, 'osxtres'], 3: [this.qgImg, 'veracidade'] }[n];
+    this.colorir(alvo[0], n === 3 ? this.pintaQG() : this.pintaMuro(alvo[1]));
+    this.cameras.main.flash(300, 255, 79, 163);
+    updateHud();
+    const card = { 1: 'Card 01: IDENTIDADE', 2: 'Card 02: COLETIVIDADE', 3: 'Card 03: EXPRESSÃO' }[n];
+    this.time.delayedCall(1000, () => showDialog([`O muro cinza ganhou cor de novo!\nTu conquistou o ${card}.`], aoFim));
   }
 
   // ------------------------------------------------- FASE 2: decoração da praça (favela raiz)
@@ -310,9 +427,28 @@ export class GameScene extends Phaser.Scene {
   // E perto dela: sem abrir a caixa ela manda ir lá; primeira vez conta a história toda; depois só repete a dica
   falarDonaMaria() {
     if (!this.caixaAberta) return showDialog(MARIA_SEM_CAIXA);
+    if (this.finalFeito) return showDialog(MARIA_DEPOIS);
+    if (state.fases.has(3)) {                                       // voltou com os 3 cards: quebra-cabeça e cartaz
+      this.sumirSetas();
+      return showDialog(MARIA_FINAL, () => openQuebraCabeca(() => this.fimDeJogo()));
+    }
     const primeira = !this.mariaConheceu;
     this.mariaConheceu = true;
-    showDialog(primeira ? MARIA_FALAS : MARIA_REPETE, primeira ? () => this.sumirSetas() : null);
+    showDialog(primeira ? MARIA_FALAS : MARIA_REPETE[Math.min(state.fases.size, 2)], primeira ? () => this.sumirSetas() : null);
+  }
+  // cartaz montado: a quebrada toda recupera as cores
+  fimDeJogo() {
+    this.finalFeito = true; state.paused = false;
+    this.colorir(this.muroCinza, this.pintaMuro('omik'));
+    this.colorir(this.muroCinza2, this.pintaMuro('osxtres'));
+    this.colorir(this.qgImg, this.pintaQG());
+    this.cameras.main.flash(600, 255, 210, 63);
+    const p = this.player;
+    for (let i = 0; i < 14; i++) this.time.delayedCall(i * 90, () => this.splash(p.x + (Math.random() - 0.5) * 260, p.y + (Math.random() - 0.5) * 160, true));
+    this.time.delayedCall(900, () => showDialog([
+      '"Uma cidade sem suas histórias perde suas cores."',
+      `Valeu, ${state.name}! Tu devolveu as cores pra Vila Spray. Pode continuar explorando a quebrada.`,
+    ]));
   }
 
   // ------------------------------------------------- CAIXA do começo (E abre: bilhete + 8 bombas)
@@ -363,6 +499,21 @@ export class GameScene extends Phaser.Scene {
       });
     });
   }
+  // setas pelo caminho mais curto de (sx,sy) até (gx,gy), em tiles. Uma seta a cada 2 tiles.
+  setasAte(sx, sy, gx, gy) {
+    this.sumirSetas();
+    const path = this.findPath(sx, sy, gx, gy, true);
+    if (!path || path.length < 2) return;
+    const tiles = [sy * map.W + sx, ...path];
+    const xy = (i) => [i % map.W, (i / map.W) | 0];
+    for (let i = 1; i < tiles.length - 1; i += 2) {
+      const [x, y] = xy(tiles[i]), [nx, ny] = xy(tiles[Math.min(i + 2, tiles.length - 1)]);
+      const dx = nx - x, dy = ny - y;
+      const k = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'seta_dir' : 'seta_esq') : (dy > 0 ? 'seta_baixo' : 'seta_cima');
+      this.setas.push(this.add.image(x * T + T / 2, y * T + T / 2, k).setDepth(-5).setVisible(false));
+    }
+    this.mostrarSetas();
+  }
   sumirSetas() {
     this.setas.forEach((s, i) => {
       this.tweens.killTweensOf(s);
@@ -381,18 +532,25 @@ export class GameScene extends Phaser.Scene {
     map.houses.forEach((h) => mark(h.x, h.y, 3, 4));
     map.murais.forEach((m) => mark(m.x, m.y, 2, 2));
     mark(map.fase1.muro.x, map.fase1.muro.y, map.fase1.muro.w, map.fase1.muro.h);
+    mark(map.fase2.muro.x, map.fase2.muro.y, map.fase2.muro.w, map.fase2.muro.h);
+    if (this.qgArea) mark(this.qgArea.x, this.qgArea.y, this.qgArea.w, this.qgArea.h);
     map.postes.forEach(([x, y]) => mark(x, y, 1, 1));
     mark(Math.floor(DONA_MARIA.x / T), Math.floor((DONA_MARIA.y - 4) / T), 1, 1);   // Dona Maria: cachorro desvia
     this.buses.forEach((b) => mark(Math.floor(b.px / T) - 1, Math.floor((b.pb - 16) / T), 3, 1));
   }
   // caminho mais barato (rua custa 1, calçada 2, resto 4): o cachorro prefere a rua
-  findPath(sx, sy, gx, gy) {
+  // setas = true: caminho pras setas (rua e calçada custam igual, terra/grama um pouco mais)
+  findPath(sx, sy, gx, gy, setas = false) {
     const { W, H } = map, N = W * H;
     const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
     if (!inb(sx, sy) || !inb(gx, gy)) return null;
     const start = sy * W + sx, goal = gy * W + gx;
     const dist = new Float32Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
-    const cost = (i) => { const ch = map.ground[(i / W) | 0][i % W]; return ROAD.has(ch) ? 1 : ch === 'c' ? 2 : 4; };
+    const cost = (i) => {
+      const ch = map.ground[(i / W) | 0][i % W];
+      if (setas) return ROAD.has(ch) || ch === 'c' || ch === 's' ? 1 : 1.6;
+      return ROAD.has(ch) ? 1 : ch === 'c' ? 2 : 4;
+    };
     const open = [start]; dist[start] = 0;
     while (open.length) {
       let bi = 0;
@@ -843,6 +1001,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(900, () => this.mostrarCardOmik(() => {
         this.tweens.add({ targets: luz, alpha: 0.35, duration: 400 });
         this.capturado = false; state.paused = false;
+        this.concluirFase(1);
       }));
     });
   }
@@ -889,6 +1048,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(900, () => this.mostrarCardOmik(() => {
         this.tweens.add({ targets: luz, alpha: 0.35, duration: 400 });
         this.capturado = false; state.paused = false;
+        this.concluirFase(2);
       }, 'assets/cards/card_osxtres.png'));
     });
   }
@@ -1028,31 +1188,50 @@ export class GameScene extends Phaser.Scene {
     });
   }
   // mancha de tinta no chão (some depois de uns segundos)
-  splash(x, y) {
-    const g = this.add.graphics().setDepth(-4);
+  splash(x, y, enfeite = false) {
+    const g = this.add.graphics().setDepth(enfeite ? y + 1 : -4);
     const cor = Phaser.Math.RND.pick([0xff1f8f, 0xff4fa3, 0xffd23f, 0x3de0c8]);
     g.fillStyle(cor, 1).fillRect(x - 8, y - 6, 16, 12);
     for (let i = 0; i < 26; i++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * Math.random() * 28, s = Phaser.Math.Between(2, 3) * 2;
       g.fillRect(Math.round((x + Math.cos(a) * r) / 2) * 2, Math.round((y + Math.sin(a) * r * 0.7) / 2) * 2, s, s);
     }
-    this.cameras.main.shake(90, 0.002);
-    this.events.emit('bomba-explodiu', x, y);      // os robôs vão ouvir isso na Fase 1
+    if (!enfeite) {
+      this.cameras.main.shake(90, 0.002);
+      this.events.emit('bomba-explodiu', x, y);    // os robôs vão ouvir isso na Fase 1
+    }
     this.tweens.add({ targets: g, alpha: 0, delay: 6000, duration: 1500, onComplete: () => g.destroy() });
   }
 
   iniciarChefao(m) {
     state.paused = true;
     showDialog(['Coronel Fachada:\nEntão você eliminou os meus aliados... Agora vai ter que passar por cima de mim para ganhar!'], () => openChefao(() => {
-      showDialog(['Coronel Fachada:\nNão... as paredes... tinham que ficar todas iguais!', 'Os capangas desaparecem. O caminho até o mural está livre.'], () => { this.chefaoVencido = true; this.openMural(m); });
+      this.chefaoVencido = true;
+      (this.drones || []).forEach((d) => { if (d.vivo && d.estado !== 'captura') this.derrubarDrone(d); });   // os capangas somem
+      showDialog(['Coronel Fachada:\nNão... as paredes... tinham que ficar todas iguais!', 'Os capangas desaparecem. O caminho até o mural está livre.'], () => this.openMural(m));
     }));
   }
 
+  // Fase 3 terminada: card + quiz feitos. Muro colore e as setas levam de volta pra Dona Maria
+  fimFase3(m) {
+    state.paused = false;
+    m.mark.destroy();
+    this.murais = this.murais.filter((x) => x !== m);              // não entra mais no prédio
+    this.concluirFase(3, () => {
+      showDialog(['Volte até a praça. Dona Maria está te esperando.'], () => {
+        const p = this.player;
+        this.setasAte(Math.floor(p.x / T), Math.floor((p.y - 4) / T), Math.floor(DONA_MARIA.x / T), Math.floor(DONA_MARIA.y / T) + 1);
+      });
+    });
+  }
+
   openMural(m) {
-    // fase 3 (mural-3, Veracidade): primeiro o Coronel, depois o mural
-    if (m.id === 'mural-3' && !this.chefaoVencido) { this.iniciarChefao(m); return; }
-    const abrir = (cb) => (m.id === 'mural-3' ? this.mostrarCardOmik(cb, 'assets/cards/card_veracidade.png') : openMural(m.id, cb));
-    abrir(() => {
+    // fase 3 (mural-3, Veracidade): primeiro o Coronel, depois o mural (card + quiz)
+    if (m.id === 'mural-3') {
+      if (!this.chefaoVencido) return this.iniciarChefao(m);
+      return this.mostrarCardOmik(() => this.fimFase3(m), 'assets/cards/card_veracidade.png');
+    }
+    openMural(m.id, () => {
       state.paused = false;
       state.found.add(m.id); m.mark.destroy(); updateHud();
       if (state.found.size === state.totalMurais) {

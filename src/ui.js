@@ -163,7 +163,7 @@ export function setHint(text) {
 }
 export function updateHud() {
   $('hud-name').textContent = state.name;
-  $('hud-murais').textContent = `MURAIS ${state.found.size}/${state.totalMurais}`;
+  $('hud-murais').textContent = `CARDS ${state.cards.size}/3`;
   $('hud-gols').textContent = `GOLS ${state.gols || 0}`;
   // bombas de tinta (o elemento é criado aqui, não precisa mexer no index.html)
   let b = $('hud-bombas');
